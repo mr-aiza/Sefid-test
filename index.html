@@ -198,7 +198,7 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
   <div class="status"><span id="statusText">برای شروع، از پنل ابزارها یک میز اضافه کنید.</span><span id="countText">۰ میز · ظرفیت ۰ نفر</span></div>
  </section>
  <aside class="panel">
-  <section class="group smart-assistant"><h2>✦ دستیار هوشمند چیدمان</h2><div class="field"><label>تعداد مهمان‌ها</label><input id="smartGuests" type="number" min="1" max="500" value="190"></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">تعداد مهمان را وارد کن.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو</button></div></section>
+  <section class="group smart-assistant"><h2>✦ دستیار هوشمند چیدمان</h2><div class="field"><label>تعداد مهمان‌ها</label><input id="smartGuests" type="number" min="1" max="500" value="190"></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">تعداد مهمان را وارد کن.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
   <section class="group">
    <h2>افزودن آیتم به سالن</h2>
    <div class="btn-grid">
@@ -523,7 +523,8 @@ if(!readEvents().length){
  }catch(error){console.warn('Legacy layout migration skipped',error);}
 }
 
-let smartPlans=[],smartPreviewItems=null;
+let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
+const SMART_LEARN_KEY="sefid_smart_choices_v1";
 function smartMake(guest,rects){
  const a=[];
  function put(type,cap,w,h,x,y){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0});}
@@ -556,8 +557,11 @@ function smartPreview(a){
  smartPreviewItems=clone(a);$('smartPreviewActions').style.display='block';
 }
 function smartShow(){
- const n=Math.max(1,Number($('smartGuests').value)||1),saved=readEvents().map(e=>({title:'ذخیره قبلی: '+e.name,items:clone(e.items||[])})).filter(e=>Math.abs(smartCap(e.items)-n)<=20).sort((a,b)=>Math.abs(smartCap(a.items)-n)-Math.abs(smartCap(b.items)-n)).slice(0,2);
- smartPlans=saved.concat([0,1,2].map((r)=>({title:['چیدمان با میزهای گرد','چیدمان با یک میز مستطیلی','چیدمان با دو میز مستطیلی'][r],items:smartMake(n,r)})));
+ const n=Math.max(1,Number($('smartGuests').value)||1);
+ let learned=[];try{learned=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||'[]');}catch(e){}
+ const saved=readEvents().map(e=>({title:'ذخیره قبلی: '+e.name,items:clone(e.items||[])})).filter(e=>Math.abs(smartCap(e.items)-n)<=20).sort((a,b)=>Math.abs(smartCap(a.items)-n)-Math.abs(smartCap(b.items)-n)).slice(0,2);
+ const learnedMatches=learned.filter(e=>Math.abs((Number(e.guests)||smartCap(e.items||[]))-n)<=20).sort((a,b)=>Math.abs(a.guests-n)-Math.abs(b.guests-n)).slice(0,1).map(e=>({title:'الگوی انتخاب‌شده قبلی',items:clone(e.items||[])}));
+ smartPlans=learnedMatches.concat(saved,[0,1,2].map((r)=>({title:['چیدمان با میزهای گرد','چیدمان با یک میز مستطیلی','چیدمان با دو میز مستطیلی'][r],items:smartMake(n,r)})));
  const host=$('smartSuggestions');host.innerHTML='';
  smartPlans.forEach((p,i)=>{const d=document.createElement('div');d.className='smart-card';const a=p.items,ct=t=>a.filter(x=>x.type===t).length;
  d.innerHTML='<strong>'+p.title+'</strong><p>'+smartCap(a)+' نفر ظرفیت · '+ct('round')+' گرد · '+ct('donut')+' دوناتی · '+ct('rect')+' مستطیلی · '+ct('vip')+' VIP<br>اختلاف: '+(smartCap(a)-n)+' نفر</p><button data-smart="'+i+'">پیش‌نمایش روی نقشه</button>';host.appendChild(d);});
@@ -572,7 +576,8 @@ $('smartLibrary').onclick=()=>{
  host.querySelectorAll('[data-smart]').forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));
  $('smartStatus').textContent='۱۷ الگوی مستقل آماده شد و در مراسم‌های شخصی ذخیره نمی‌شوند.';
 };
-$('smartApply').onclick=()=>{if(!smartPreviewItems)return;items=clone(smartPreviewItems);nextId=Math.max(0,...items.map(x=>Number(x.id)||0))+1;selected=null;smartPreviewItems=null;$('smartPreview').innerHTML='';$('smartPreviewActions').style.display='none';render();updatePanel();$('smartStatus').textContent='چیدمان اعمال شد؛ ذخیره‌های قبلی دست‌نخورده باقی ماندند.';};
+$('smartApply').onclick=()=>{if(!smartPreviewItems)return;smartPreviousItems=clone(items);items=clone(smartPreviewItems);nextId=Math.max(0,...items.map(x=>Number(x.id)||0))+1;selected=null;smartPreviewItems=null;$('smartPreview').innerHTML='';$('smartPreviewActions').style.display='none';$('smartUndo').style.display='block';render();updatePanel();try{const history=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||'[]');history.push({guests:Number($('smartGuests').value)||smartCap(items),items:clone(items),at:Date.now()});localStorage.setItem(SMART_LEARN_KEY,JSON.stringify(history.slice(-50)));}catch(e){}$('smartStatus').textContent='چیدمان اعمال شد؛ انتخابت برای پیشنهادهای بعدی یاد گرفته می‌شود و ذخیره‌های قبلی دست‌نخورده‌اند.';};
+$('smartUndo').onclick=()=>{if(!smartPreviousItems)return;items=clone(smartPreviousItems);smartPreviousItems=null;$('smartUndo').style.display='none';selected=null;render();updatePanel();$('smartStatus').textContent='چیدمان قبلی بازگردانده شد.';};
 $('smartCancel').onclick=()=>{smartPreviewItems=null;$('smartPreview').innerHTML='';$('smartPreviewActions').style.display='none';$('smartStatus').textContent='پیش‌نمایش لغو شد.';};
 
 refreshAll();updatePanel();render();
