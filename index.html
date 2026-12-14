@@ -20,7 +20,7 @@ main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-column
 .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}select,input[type=number]{border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--ink);width:100%}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 .workspace{padding:12px;min-width:0}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.toolbar .hint{font-size:12px;color:var(--muted)}
-.canvas-wrap{width:100%;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:12px}
+.canvas-wrap{width:100%;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:12px;touch-action:pan-x pan-y}
 svg{display:block;width:100%;min-width:0;height:auto;max-width:100%;touch-action:none;user-select:none}
 .floor{fill:#fff;stroke:#26344b;stroke-width:7}.fixed{fill:#e9f5ef;stroke:#16836a;stroke-width:4}.service{fill:#edf2f9;stroke:#7184a5;stroke-width:3}.table-shape{fill:#fff4f3;stroke:#bd5964;stroke-width:4}.table-shape.selected{stroke:#315eea;stroke-width:6;filter:drop-shadow(0 3px 4px #315eea33)}.chair{fill:#222d3e;stroke:#fff;stroke-width:1}.item-label{font-size:17px;fill:#344054;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.fixed-label{font-size:17px;fill:#176b58;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.selection{fill:none;stroke:#315eea;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}.handle{fill:#315eea;stroke:white;stroke-width:2;cursor:nwse-resize}.status{font-size:12px;color:var(--muted);margin-top:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .empty-note{font-size:12px;color:var(--muted);line-height:1.8;background:#f7f9fc;padding:10px;border-radius:10px}
@@ -186,7 +186,14 @@ const defaults={round:[82,82],rect:[145,75],donut:[170,170],vip:[150,90]};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>Math.round(n*10)/10;
 function add(type){
- const [w,h]=defaults[type], range=capacityRange({type}), item={id:nextId++,type,x:600-w/2,y:500-h/2,w,h,chairs:range[0],rot:0};
+ const [w,h]=defaults[type], range=capacityRange({type});
+ const entered=prompt('این میز چند نفره باشد؟ ('+range[0]+' تا '+range[1]+' نفر)',String(range[0]));
+ if(entered===null)return;
+ const chairs=Number(entered);
+ if(!Number.isInteger(chairs)||chairs<range[0]||chairs>range[1]){
+  alert('ظرفیت این میز باید بین '+range[0]+' تا '+range[1]+' نفر باشد.');return;
+ }
+ const item={id:nextId++,type,x:600-w/2,y:500-h/2,w,h,chairs,rot:0};
  items.push(item); selected=item.id; render(); updatePanel();
 }
 document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
@@ -277,25 +284,68 @@ function scale(f){const it=items.find(x=>x.id===selected);if(!it)return;it.w=cla
 $('larger').onclick=()=>scale(1.12);$('smaller').onclick=()=>scale(.89);
 $('rotateBtn').onclick=()=>{const it=items.find(x=>x.id===selected);if(it){it.rot=(it.rot+15)%360;render();}};
 $('deleteBtn').onclick=()=>{items=items.filter(x=>x.id!==selected);selected=null;render();updatePanel();};
-$('zoomIn').onclick=()=>{zoom=clamp(zoom*1.1,.7,1.8);svg.style.width=(100*zoom)+'%';};
-$('zoomOut').onclick=()=>{zoom=clamp(zoom/1.1,.7,1.8);svg.style.width=(100*zoom)+'%';};
+function applyZoom(){svg.style.transform='scale('+zoom+')';svg.style.transformOrigin='50% 0';}
+$('zoomIn').onclick=()=>{zoom=clamp(zoom*1.15,.55,3);applyZoom();};
+$('zoomOut').onclick=()=>{zoom=clamp(zoom/1.15,.55,3);applyZoom();};
+// Two-finger pinch zoom on touch screens.
+let pinchStartDistance=0,pinchStartZoom=1;
+function touchDistance(touches){
+ const dx=touches[0].clientX-touches[1].clientX,dy=touches[0].clientY-touches[1].clientY;
+ return Math.hypot(dx,dy);
+}
+svg.addEventListener('touchstart',e=>{
+ if(e.touches.length===2){drag=null;pinchStartDistance=touchDistance(e.touches);pinchStartZoom=zoom;e.preventDefault();}
+},{passive:false});
+svg.addEventListener('touchmove',e=>{
+ if(e.touches.length===2&&pinchStartDistance>0){
+  zoom=clamp(pinchStartZoom*touchDistance(e.touches)/pinchStartDistance,.55,3);
+  applyZoom();e.preventDefault();
+ }
+},{passive:false});
+svg.addEventListener('touchend',e=>{if(e.touches.length<2)pinchStartDistance=0;},{passive:false});
+svg.addEventListener('touchcancel',()=>{pinchStartDistance=0;});
 $('saveBtn').onclick=()=>{localStorage.setItem('sefid_hall1_layout',JSON.stringify(items));$('statusText').textContent='چیدمان در همین مرورگر ذخیره شد.';};
 $('loadBtn').onclick=()=>{try{items=JSON.parse(localStorage.getItem('sefid_hall1_layout')||'[]');selected=null;nextId=Math.max(0,...items.map(x=>x.id))+1;render();updatePanel();$('statusText').textContent='چیدمان ذخیره‌شده بارگذاری شد.';}catch(e){$('statusText').textContent='ذخیره‌ای پیدا نشد.';}};
 $('resetBtn').onclick=()=>{if(confirm('همه میزها و صندلی‌های قابل جابه‌جایی پاک شوند؟')){items=[];selected=null;render();updatePanel();$('statusText').textContent='میزها پاک شدند.';}};
 // Equipment rules and stock are independently configurable and saved locally.
-const EQUIP=[{key:'glass',label:'گیلاس دیزاینی',icon:'◉'},{key:'cup',label:'فنجان',icon:'☕'},{key:'fork',label:'چنگال',icon:'♜'},{key:'knife',label:'کارد',icon:'⌁'}];
+const EQUIP=[
+ {key:'glass',label:'گیلاس دیزاینی',icon:'◉'},
+ {key:'cup',label:'فنجان',icon:'☕'},
+ {key:'fork',label:'چنگال',icon:'♜'},
+ {key:'knife',label:'کارد',icon:'⌁'},
+ {key:'decorNapkin',label:'دستمال دیزاینی',icon:'▤'},
+ {key:'dishes',label:'ظروف',icon:'◫'},
+ {key:'teapot',label:'قوری و زیرقوری',icon:'♨'},
+ {key:'napkinSalt',label:'دستمال و نمک',icon:'▧'}
+];
 const TYPES=['round','donut','rect','vip'];
 const TYPE_LABEL={round:'گرد',donut:'دوناتی',rect:'مستطیلی',vip:'VIP'};
-const initialConfig={rules:{
- glass:{round:{mode:'fixed',value:3},donut:{mode:'minus',value:1},rect:{mode:'minus',value:1},vip:{mode:'person',value:1}},
- cup:{round:{mode:'fixed',value:5},donut:{mode:'fixed',value:0},rect:{mode:'fixed',value:0},vip:{mode:'fixed',value:0}},
+const initialConfig={schemaVersion:2,rules:{
+ glass:{round:{mode:'fixed',value:3},donut:{mode:'minus',value:1},rect:{mode:'minus',value:1},vip:{mode:'minus',value:1}},
+ cup:{round:{mode:'fixed',value:4},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}},
  fork:{round:{mode:'person',value:1},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}},
- knife:{round:{mode:'person',value:1},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}}
-},stock:{glass:200,cup:150,fork:300,knife:300}};
+ knife:{round:{mode:'person',value:1},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}},
+ decorNapkin:{round:{mode:'fixed',value:4},donut:{mode:'minus',value:1},rect:{mode:'minus',value:1},vip:{mode:'minus',value:1}},
+ dishes:{round:{mode:'person',value:1},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}},
+ teapot:{round:{mode:'fixed',value:1},donut:{mode:'fixed',value:2},rect:{mode:'fixed',value:2},vip:{mode:'fixed',value:2}},
+ napkinSalt:{round:{mode:'fixed',value:1},donut:{mode:'fixed',value:2},rect:{mode:'fixed',value:2},vip:{mode:'fixed',value:2}}
+},stock:{glass:200,cup:150,fork:300,knife:300,decorNapkin:0,dishes:0,teapot:0,napkinSalt:0}};
 let config=loadConfig();
 function clone(o){return JSON.parse(JSON.stringify(o));}
-function loadConfig(){try{const v=JSON.parse(localStorage.getItem('sefid_equipment_config')||'null');if(v&&v.rules&&v.stock)return v;}catch(e){}return clone(initialConfig);}
-function saveConfig(){localStorage.setItem('sefid_equipment_config',JSON.stringify(config));}
+function normalizeConfig(value){
+ const base=clone(initialConfig),v=value&&typeof value==='object'?value:{};
+ if(v.schemaVersion===2){
+  EQUIP.forEach(eq=>{
+   if(v.rules&&v.rules[eq.key])base.rules[eq.key]={...base.rules[eq.key],...v.rules[eq.key]};
+   if(v.stock&&v.stock[eq.key]!==undefined)base.stock[eq.key]=Math.max(0,Number(v.stock[eq.key])||0);
+  });
+ }else if(v.stock){
+  Object.keys(base.stock).forEach(key=>{if(v.stock[key]!==undefined)base.stock[key]=Math.max(0,Number(v.stock[key])||0);});
+ }
+ return base;
+}
+function loadConfig(){try{return normalizeConfig(JSON.parse(localStorage.getItem('sefid_equipment_config')||'null'));}catch(e){return clone(initialConfig);}}
+function saveConfig(){config.schemaVersion=2;localStorage.setItem('sefid_equipment_config',JSON.stringify(config));}
 function fa(n){return Number(n||0).toLocaleString('fa-IR');}
 function ruleAmount(rule,chairs){const v=Math.max(0,Number(rule.value)||0);if(rule.mode==='person')return chairs*v;if(rule.mode==='minus')return Math.max(0,chairs-v);return v;}
 function totals(){const result={};EQUIP.forEach(eq=>{result[eq.key]={total:0,byType:{round:0,donut:0,rect:0,vip:0}};TYPES.forEach(type=>items.filter(it=>it.type===type).forEach(it=>{const amount=ruleAmount(config.rules[eq.key][type],Number(it.chairs)||0);result[eq.key].byType[type]+=amount;result[eq.key].total+=amount;}));});return result;}
@@ -355,7 +405,7 @@ function loadSelectedEvent(){
  const event=readEvents().find(item=>item.id===id);
  if(!event){refreshEventSelect();$('statusText').textContent='این مراسم در حافظه پیدا نشد.';return;}
  items=Array.isArray(event.items)?clone(event.items):[];
- config=event.config&&event.config.rules&&event.config.stock?clone(event.config):clone(initialConfig);
+ config=normalizeConfig(event.config);
  selected=null;nextId=Math.max(0,...items.map(item=>Number(item.id)||0))+1;
  render();updatePanel();refreshAll();
  $('statusText').textContent='مراسم «'+event.name+'» بارگذاری شد.';
