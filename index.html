@@ -558,7 +558,7 @@ function smartMake(guest,rects,opts=smartOptions()){
  }
  const candidates=[];
  for(let y=190;y<=760;y+=95)for(let x=245;x<=910;x+=95)candidates.push({x,y});
- const corners=[[245,190],[910,190],[245,760],[910,760]];
+ const corners=[[245,190],[815,190],[245,665],[815,665]];
  candidates.sort((p,q)=>{
   const score=v=>Math.min(...corners.map(c=>Math.hypot(v.x-c[0],v.y-c[1])))+Math.min(v.x-245,910-v.x,v.y-190,760-v.y)*.18;
   return score(p)-score(q);
