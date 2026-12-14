@@ -9,7 +9,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif}
 header{background:#14213a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header h1{font-size:19px;margin:0 0 5px}header p{margin:0;color:#cbd5e1;font-size:12px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actions select{max-width:230px;min-width:175px;border:1px solid #dce2eb;border-radius:10px;padding:10px;background:#fff;color:#243047;font-size:12px}
 button,select,input{font:inherit}button{border:0;border-radius:10px;padding:10px 13px;background:#edf1f7;color:#243047;cursor:pointer;font-size:13px}
 button.primary{background:var(--blue);color:#fff}button.dark{background:#24334f;color:#fff}button.danger{background:#fff0f1;color:#a52e3b}button:active{transform:translateY(1px)}
 main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
@@ -30,8 +31,8 @@ svg{display:block;width:100%;min-width:0;height:auto;max-width:100%;touch-action
  header{align-items:flex-start;padding:13px;gap:10px}
  header h1{font-size:16px}
  header p{font-size:11px;line-height:1.7}
- .actions{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- .actions button{padding:9px 5px;font-size:11px;white-space:nowrap}
+ .actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .actions button,.actions select{width:100%;max-width:none;min-width:0;padding:9px 5px;font-size:11px;white-space:nowrap}
  .btn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .btn-grid button{min-height:43px;padding:8px 5px;font-size:12px}
  .group{padding-bottom:11px;margin-bottom:11px}
@@ -90,8 +91,10 @@ svg{display:block;width:100%;min-width:0;height:auto;max-width:100%;touch-action
 <header>
  <div><h1>باغ سفید | مدیریت سالن</h1><p>طراحی دوبعدی چیدمان · محاسبه تجهیزات · کنترل موجودی انبار</p></div>
  <div class="actions">
-  <button class="dark" id="saveBtn">ذخیره چیدمان</button>
-  <button id="loadBtn">بارگذاری ذخیره</button>
+  <select id="eventSelect" aria-label="انتخاب مراسم"><option value="">انتخاب مراسم ذخیره‌شده</option></select>
+  <button class="dark" id="saveBtn">ذخیره مراسم جدید</button>
+  <button id="loadBtn">بارگذاری مراسم</button>
+  <button id="deleteEventBtn" class="danger">حذف مراسم</button>
   <button id="resetBtn">پاک‌کردن میزها</button>
  </div>
 </header>
@@ -313,6 +316,72 @@ $('printEquipment').onclick=()=>{renderEquipment();window.print();};
 const oldSave=$('saveBtn').onclick; $('saveBtn').onclick=()=>{if(oldSave)oldSave();saveConfig();};
 const oldLoad=$('loadBtn').onclick; $('loadBtn').onclick=()=>{if(oldLoad)oldLoad();config=loadConfig();refreshAll();};
 const oldRender=render; render=function(){oldRender();renderEquipment();};
+
+// Independent event snapshots: each event keeps its own map and equipment settings.
+const EVENTS_KEY='sefid_hall_events_v1';
+function readEvents(){
+ try{const value=JSON.parse(localStorage.getItem(EVENTS_KEY)||'[]');return Array.isArray(value)?value:[];}
+ catch(error){return [];}
+}
+function writeEvents(events){localStorage.setItem(EVENTS_KEY,JSON.stringify(events));}
+function refreshEventSelect(preferredId){
+ const select=$('eventSelect'),events=readEvents(),previous=preferredId||select.value;
+ select.innerHTML='<option value="">انتخاب مراسم ذخیره‌شده</option>';
+ events.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)).forEach(event=>{
+  const option=document.createElement('option');option.value=event.id;
+  const guestCount=(event.items||[]).reduce((sum,item)=>sum+(Number(item.chairs)||0),0);
+  option.textContent=event.name+' · '+fa(guestCount)+' نفر';
+  select.appendChild(option);
+ });
+ if(previous&&events.some(event=>event.id===previous))select.value=previous;
+}
+function saveCurrentEvent(){
+ const suggested='مراسم '+capacityTotal()+' نفره';
+ const name=(prompt('نام این مراسم را وارد کنید:',suggested)||'').trim();
+ if(!name)return;
+ try{
+  const events=readEvents(),existing=events.find(event=>event.name===name);
+  if(existing&&!confirm('مراسمی با این نام وجود دارد. اطلاعات قبلی با چیدمان فعلی جایگزین شود؟'))return;
+  const id=existing?existing.id:String(Date.now());
+  const snapshot={id,name,items:clone(items),config:clone(config),savedAt:Date.now(),version:1};
+  const next=existing?events.map(event=>event.id===id?snapshot:event):[...events,snapshot];
+  writeEvents(next);refreshEventSelect(id);
+  $('statusText').textContent='مراسم «'+name+'» با نقشه و تنظیمات تجهیزات ذخیره شد.';
+ }catch(error){$('statusText').textContent='ذخیره انجام نشد؛ حافظه مرورگر در دسترس نیست.';console.error(error);}
+}
+function loadSelectedEvent(){
+ const id=$('eventSelect').value;
+ if(!id){$('statusText').textContent='ابتدا یک مراسم از فهرست انتخاب کنید.';return;}
+ const event=readEvents().find(item=>item.id===id);
+ if(!event){refreshEventSelect();$('statusText').textContent='این مراسم در حافظه پیدا نشد.';return;}
+ items=Array.isArray(event.items)?clone(event.items):[];
+ config=event.config&&event.config.rules&&event.config.stock?clone(event.config):clone(initialConfig);
+ selected=null;nextId=Math.max(0,...items.map(item=>Number(item.id)||0))+1;
+ render();updatePanel();refreshAll();
+ $('statusText').textContent='مراسم «'+event.name+'» بارگذاری شد.';
+}
+function deleteSelectedEvent(){
+ const id=$('eventSelect').value;
+ if(!id){$('statusText').textContent='برای حذف، ابتدا یک مراسم انتخاب کنید.';return;}
+ const events=readEvents(),event=events.find(item=>item.id===id);
+ if(!event||!confirm('مراسم «'+event.name+'» حذف شود؟'))return;
+ try{writeEvents(events.filter(item=>item.id!==id));refreshEventSelect();$('statusText').textContent='مراسم حذف شد.';}
+ catch(error){$('statusText').textContent='حذف انجام نشد.';console.error(error);}
+}
+$('saveBtn').onclick=saveCurrentEvent;
+$('loadBtn').onclick=loadSelectedEvent;
+$('deleteEventBtn').onclick=deleteSelectedEvent;
+refreshEventSelect();
+// Bring forward the previous single-layout save as a separate event, without overwriting anything.
+if(!readEvents().length){
+ try{
+  const legacy=JSON.parse(localStorage.getItem('sefid_hall1_layout')||'null');
+  if(Array.isArray(legacy)&&legacy.length){
+   writeEvents([{id:'legacy-'+Date.now(),name:'ذخیره قبلی',items:legacy,config:clone(config),savedAt:Date.now(),version:1}]);
+   refreshEventSelect();
+  }
+ }catch(error){console.warn('Legacy layout migration skipped',error);}
+}
 refreshAll();updatePanel();render();
 })();
 </script>
