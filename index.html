@@ -584,7 +584,7 @@ function smartOptions(){const round=Number($("smartRound").value),donuts=Number(
 function smartBaseItems(opts){
  const a=[];function put(type,cap,w,h,x,y,zone){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0,zone:zone||"fixed"});}
  // دو میز VIP دقیقاً در محل ثابت نقشه مرجع باقی می‌مانند.
- put("vip",10,72,150,315,350,"vip-fixed");put("vip",10,72,150,315,530,"vip-fixed");
+ put("vip",10,150,67.5,315,405,"vip-fixed");put("vip",10,150,67.5,315,472.5,"vip-fixed");
  return a;
 }
 function smartCandidatePositions(w,h,step,variant){
@@ -688,7 +688,7 @@ function smartSolve(guest,opts,variant=0){
  return best;
 }
 function smartMake(guest,rects,opts=smartOptions()){const result=smartSolve(guest,opts,0);return result.items||[];}
-function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;const vip=a.filter(x=>x.type==="vip");if(vip.some((x,i)=>Math.abs(x.x-315)>1||Math.abs(x.y-(i===0?350:530))>1||Math.abs(x.w-72)>1||Math.abs(x.h-150)>1))return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
+function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;const vip=a.filter(x=>x.type==="vip");if(vip.some((x,i)=>Math.abs(x.x-315)>1||Math.abs(x.y-(i===0?405:472.5))>1||Math.abs(x.w-150)>1||Math.abs(x.h-67.5)>1))return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
 function smartPreview(a){smartPreviewItems=clone(a);$("smartPreviewActions").style.display="block";}
 function smartMiniMap(a){
  const shapes=a.map(x=>{
