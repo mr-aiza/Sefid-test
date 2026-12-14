@@ -205,7 +205,7 @@ body.smart-tab .smart-card button{width:100%;margin-top:8px} .smart-mini-wrap{ma
     <rect class="service" x="860" y="85" width="210" height="90" rx="5"/><path d="M965 85V175" stroke="#7184a5" stroke-width="3"/>
     <text class="item-label" x="910" y="130">اتاق</text><text class="item-label" x="1015" y="130">رختکن</text>
     <rect class="fixed" x="230" y="405" width="72" height="135" rx="5"/><text class="fixed-label" x="266" y="470">جایگاه</text><text class="fixed-label" x="266" y="495">عروس و داماد</text>
-    <rect class="fixed" x="730" y="385" width="240" height="205" rx="5"/><text class="fixed-label" x="850" y="485">استیج</text>
+    <rect class="fixed" x="790" y="410" width="180" height="155" rx="5"/><text class="fixed-label" x="880" y="490">استیج</text>
     <rect class="service" x="155" y="825" width="190" height="85" rx="5"/><text class="item-label" x="250" y="868">آبدارخانه؟</text>
     <rect class="service" x="480" y="825" width="90" height="115" rx="5"/><text class="item-label" x="525" y="875">ورودی سالن ۲</text>
     <rect class="service" x="570" y="825" width="115" height="115" rx="5"/><text class="item-label" x="627" y="875">آبدارخانه سالن ۲</text>
@@ -553,7 +553,7 @@ if(!readEvents().length){
 
 let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
 const SMART_LEARN_KEY="sefid_smart_choices_v1";
-const SMART_FLOOR={x:230,y:175,w:740,h:650},SMART_STAGE={x:730,y:385,w:240,h:205},SMART_BRIDAL={x:230,y:405,w:72,h:135},SMART_CLEARANCE=3;
+const SMART_FLOOR={x:230,y:175,w:740,h:650},SMART_STAGE={x:790,y:410,w:180,h:155},SMART_BRIDAL={x:230,y:405,w:72,h:135},SMART_CLEARANCE=3;
 const SMART_ZONES=[
  {id:"ul",name:"بالا سمت چپ",slots:[[315,190],[415,190],[515,190]]},
  {id:"ur",name:"بالا سمت راست",slots:[[715,190],[815,190]]},
@@ -584,7 +584,7 @@ function smartOptions(){const round=Number($("smartRound").value),donuts=Number(
 function smartBaseItems(opts){
  const a=[];function put(type,cap,w,h,x,y,zone){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0,zone:zone||"fixed"});}
  // دو میز VIP دقیقاً در محل ثابت نقشه مرجع باقی می‌مانند.
- put("vip",10,150,90,315,390,"vip-fixed");put("vip",10,150,90,315,520,"vip-fixed");
+ put("vip",10,72,150,315,350,"vip-fixed");put("vip",10,72,150,315,530,"vip-fixed");
  return a;
 }
 function smartCandidatePositions(w,h,step,variant){
@@ -634,8 +634,8 @@ function smartSpecialSlots(type){
   {x:555,y:645,w:150,h:150,zone:"lower-right",edge:"special"}
  ];
  return [
-  {x:480,y:373,w:135,h:69,zone:"upper-band",edge:"special"},
-  {x:480,y:548,w:135,h:69,zone:"lower-band",edge:"special"}
+  {x:513,y:340,w:69,h:135,zone:"upper-band",edge:"special"},
+  {x:513,y:555,w:69,h:135,zone:"lower-band",edge:"special"}
  ];
 }
 function smartChooseSpecial(type,count,placed,seed){
@@ -688,7 +688,7 @@ function smartSolve(guest,opts,variant=0){
  return best;
 }
 function smartMake(guest,rects,opts=smartOptions()){const result=smartSolve(guest,opts,0);return result.items||[];}
-function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;const vip=a.filter(x=>x.type==="vip");if(vip.some((x,i)=>Math.abs(x.x-(i===0?315:315))>1||Math.abs(x.y-(i===0?390:520))>1))return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
+function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;const vip=a.filter(x=>x.type==="vip");if(vip.some((x,i)=>Math.abs(x.x-315)>1||Math.abs(x.y-(i===0?350:530))>1||Math.abs(x.w-72)>1||Math.abs(x.h-150)>1))return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
 function smartPreview(a){smartPreviewItems=clone(a);$("smartPreviewActions").style.display="block";}
 function smartMiniMap(a){
  const shapes=a.map(x=>{
@@ -696,7 +696,7 @@ function smartMiniMap(a){
   if(x.type==="round"||x.type==="donut")return '<circle cx="'+(x.x+x.w/2)+'" cy="'+(x.y+x.h/2)+'" r="'+(Math.min(x.w,x.h)/2-5)+'" class="mini-'+x.type+'"/><text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2+4)+'">'+label+'</text>';
   return '<rect x="'+(x.x+4)+'" y="'+(x.y+4)+'" width="'+(x.w-8)+'" height="'+(x.h-8)+'" rx="8" class="mini-'+x.type+'"/><text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2+4)+'">'+label+'</text>';
  }).join("");
- return '<div class="smart-mini-wrap"><svg class="smart-mini-map" viewBox="180 125 820 700" role="img" aria-label="پیش‌نمایش چیدمان پیشنهادی"><rect x="230" y="175" width="740" height="650" rx="5" class="mini-floor"/><rect x="730" y="385" width="240" height="205" rx="4" class="mini-stage"/><text x="850" y="490" class="mini-fixed-label">استیج</text><rect x="230" y="405" width="72" height="135" rx="4" class="mini-fixed"/><text x="266" y="478" class="mini-fixed-label">جایگاه</text>'+shapes+'</svg></div>';
+ return '<div class="smart-mini-wrap"><svg class="smart-mini-map" viewBox="180 125 820 700" role="img" aria-label="پیش‌نمایش چیدمان پیشنهادی"><rect x="230" y="175" width="740" height="650" rx="5" class="mini-floor"/><rect x="790" y="410" width="180" height="155" rx="4" class="mini-stage"/><text x="880" y="490" class="mini-fixed-label">استیج</text><rect x="230" y="405" width="72" height="135" rx="4" class="mini-fixed"/><text x="266" y="478" class="mini-fixed-label">جایگاه</text>'+shapes+'</svg></div>';
 }
 function smartRenderPlans(candidates,guest){
  smartPlans=candidates.slice(0,12);const host=$("smartSuggestions");host.innerHTML="";
