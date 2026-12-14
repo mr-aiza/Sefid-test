@@ -208,7 +208,7 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
 <div class="smart-choice"><label for="smartRect">تعداد میز مستطیلی</label><select id="smartRect"><option value="0" selected>استفاده نشود</option><option value="1">۱ عدد</option><option value="2">۲ عدد</option></select></div>
 <div class="smart-choice"><label for="smartRectCap">ظرفیت میز مستطیلی</label><select id="smartRectCap"><option value="15" >15 نفره</option><option value="14" >14 نفره</option><option value="13" >13 نفره</option><option value="12" selected>12 نفره</option><option value="11" >11 نفره</option><option value="10" >10 نفره</option><option value="9" >9 نفره</option><option value="8" >8 نفره</option></select></div>
 <div class="smart-choice"><label>میز VIP</label><div class="smart-fixed">۲ عدد ثابت و اجباری</div></div>
-<small>برای هر نوع میز، استفاده یا ظرفیت دلخواه را انتخاب کن. دو میز VIP همیشه در چیدمان باقی می‌مانند.</small></div><div class="smart-zone-guide"><b>اولویت چیدمان از دیوارها به سمت داخل سالن</b><div><span>لبه بالایی · ردیف میز گرد</span><span>لبه پایینی · ردیف میز گرد</span><span>دیواره چپ · جایگاه‌های آزاد</span><span>دیواره راست · با رعایت استیج</span><span>داخل سالن · ردیف‌های تکمیلی</span></div><small>استیج و جایگاه عروس و داماد محدوده ممنوعه‌اند. میز دوناتی در بالا یا پایین استیج سمت راست بررسی می‌شود.</small></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">موتور، موقعیت میزها را از روی هندسه سالن جست‌وجو می‌کند؛ VIP و استیج ثابت‌اند و میزهای گرد ابتدا در پیرامون سالن بررسی می‌شوند.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
+<small>برای هر نوع میز، استفاده یا ظرفیت دلخواه را انتخاب کن. دو میز VIP همیشه در چیدمان باقی می‌مانند.</small></div><div class="smart-zone-guide"><b>اولویت چیدمان از دیوارها به سمت داخل سالن</b><div><span>لبه بالایی · ردیف میز گرد</span><span>لبه پایینی · ردیف میز گرد</span><span>دیواره چپ · جایگاه‌های آزاد</span><span>دیواره راست · با رعایت استیج</span><span>داخل سالن · ردیف‌های تکمیلی</span></div><small>استیج و جایگاه عروس و داماد محدوده ممنوعه‌اند. دوناتی‌ها فقط از چهار جایگاه بالا/پایین انتخاب می‌شوند؛ مستطیلی‌ها از دو نوار مشخص و میزهای گرد از پیرامون به داخل چیده می‌شوند.</small></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">ترتیب تحلیل: VIP ثابت، جایگاه‌های اختصاصی دوناتی، نوارهای مستطیلی، سپس میزهای گرد از دیوارها به سمت مرکز؛ استیج و جایگاه عروس‌وداماد ممنوع‌اند.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
   <section class="group">
    <h2>افزودن آیتم به سالن</h2>
    <div class="btn-grid">
@@ -604,36 +604,58 @@ function smartLayoutScore(items,guest,variant){
  const symmetry=Math.abs(zones.ul-zones.ll)+Math.abs(zones.ur-zones.lr);
  const perimeter=rounds.filter(x=>x.edge==="perimeter").length;
  const inner=rounds.length-perimeter;
- // ظرفیت و استفاده از میزهای انتخابی اولویت دارد؛ سپس نظم کلی، توازن و استفاده از پیرامون.
- return gap*10000+under*1400+symmetry*85-inner*.15-perimeter*.8+variant*.01;
+ const specials=items.filter(x=>x.type==="donut"||x.type==="rect");
+ const specialBalance=Math.abs(specials.filter(x=>/upper/.test(x.zone)).length-specials.filter(x=>/lower/.test(x.zone)).length);
+ return gap*10000+under*1400+symmetry*85+specialBalance*18-inner*.15-perimeter*.8+variant*.01;
+}
+function smartSpecialSlots(type){
+ // جایگاه‌های موقت بر اساس توضیح نقاشی: دوناتی‌ها در دو موقعیت بالا و دو موقعیت پایین؛
+ // مستطیلی‌ها در دو نوار افقی بالا و پایین. این‌ها جایگاه اختصاصی‌اند، نه شبکه عمومی.
+ if(type==="donut")return [
+  {x:330,y:190,w:170,h:170,zone:"upper-left",edge:"special"},
+  {x:545,y:190,w:170,h:170,zone:"upper-right",edge:"special"},
+  {x:330,y:635,w:170,h:170,zone:"lower-left",edge:"special"},
+  {x:545,y:635,w:170,h:170,zone:"lower-right",edge:"special"}
+ ];
+ return [
+  {x:475,y:370,w:145,h:75,zone:"upper-band",edge:"special"},
+  {x:475,y:545,w:145,h:75,zone:"lower-band",edge:"special"}
+ ];
+}
+function smartChooseSpecial(type,count,placed,seed){
+ const slots=smartSpecialSlots(type),combinations=[];
+ if(count===1){slots.forEach((q,i)=>combinations.push([i]));}
+ else if(count===2){for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++)combinations.push([i,j]);}
+ if(!count)return [];
+ const ordered=combinations.map(indices=>{
+  const selected=indices.map(i=>({...slots[i],slotIndex:i}));
+  const valid=selected.every((q,i)=>smartCanPlace(q,placed.concat(selected.slice(0,i))));
+  const ys=selected.map(q=>q.y+q.h/2),top=ys.filter(y=>y<500).length,bottom=ys.length-top;
+  const xs=selected.map(q=>q.x+q.w/2),left=xs.filter(x=>x<520).length,right=xs.length-left;
+  const balance=Math.abs(top-bottom)*45+Math.abs(left-right)*12;
+  return {selected,valid,score:balance+indices.reduce((v,n)=>v+n*0.01,0)};
+ }).filter(x=>x.valid).sort((a,b)=>a.score-b.score);
+ if(!ordered.length)return null;
+ return ordered[seed%Math.min(ordered.length,Math.max(1,type==="donut"?6:2))].selected;
 }
 function smartSolve(guest,opts,variant=0){
  const base=smartBaseItems(opts),seed=Number(variant)||0;
  if(base.some((x,i)=>!smartCanPlace(x,base.slice(0,i))))return {valid:false,items:base,reason:"جایگاه ثابت VIP با نقشه سالن تداخل دارد."};
  let placed=clone(base),id=placed.length+1;
- // دوناتی‌ها و مستطیلی‌ها از میان نقاط هندسی ممکن انتخاب می‌شوند؛ مختصاتشان ثابت نیست.
- for(let i=0;i<opts.donuts;i++){
-  const candidates=smartCandidatePositions(170,170,34,seed+i*3)
-   .filter(q=>smartCanPlace(q,placed))
-   .map(q=>({...q,score:smartSpecialScore(q,"donut",i,seed)}))
-   .sort((a,b)=>a.score-b.score);
-  const chosen=candidates[Math.min(candidates.length-1,Math.floor(seed/2)%Math.max(1,Math.min(5,candidates.length)))];
-  if(!chosen)return {valid:false,items:placed,reason:"برای تمام میزهای دوناتی جای بدون تداخل پیدا نشد."};
-  placed.push({id:id++,type:"donut",chairs:opts.donutCap,w:170,h:170,x:chosen.x,y:chosen.y,rot:0,zone:"stage-adjacent",edge:chosen.edge});
- }
- for(let i=0;i<opts.rectMax;i++){
-  const candidates=smartCandidatePositions(145,75,30,seed+i*2)
-   .filter(q=>smartCanPlace(q,placed))
-   .map(q=>({...q,score:smartSpecialScore(q,"rect",i,seed)}))
-   .sort((a,b)=>a.score-b.score);
-  const chosen=candidates[Math.min(candidates.length-1,Math.floor(seed/2)%Math.max(1,Math.min(7,candidates.length)))];
-  if(!chosen)return {valid:false,items:placed,reason:"برای تمام میزهای مستطیلی جای بدون تداخل پیدا نشد."};
-  placed.push({id:id++,type:"rect",chairs:opts.rectCap,w:145,h:75,x:chosen.x,y:chosen.y,rot:0,zone:"flexible",edge:chosen.edge});
- }
- // میزهای گرد در شبکه شطرنجی/شش‌ضلعیِ جابه‌جا شده بررسی می‌شوند؛ اولویت با دیوار و گوشه است.
+ // ابتدا جایگاه‌های اختصاصی میزهای دوناتی انتخاب می‌شوند.
+ const donutSlots=smartChooseSpecial("donut",opts.donuts,placed,seed);
+ if(opts.donuts&&!donutSlots)return {valid:false,items:placed,reason:"برای تعداد دوناتی انتخاب‌شده، جایگاه اختصاصی بدون تداخل پیدا نشد."};
+ (donutSlots||[]).forEach(q=>placed.push({id:id++,type:"donut",chairs:opts.donutCap,w:q.w,h:q.h,x:q.x,y:q.y,rot:0,zone:q.zone,edge:"special",slotIndex:q.slotIndex}));
+ // سپس نوارهای اختصاصی میز مستطیلی بررسی می‌شوند.
+ const rectSlots=smartChooseSpecial("rect",opts.rectMax,placed,seed>>1);
+ if(opts.rectMax&&!rectSlots)return {valid:false,items:placed,reason:"جایگاه‌های اختصاصی مستطیلی با انتخاب دوناتی‌ها تداخل دارند."};
+ (rectSlots||[]).forEach(q=>placed.push({id:id++,type:"rect",chairs:opts.rectCap,w:q.w,h:q.h,x:q.x,y:q.y,rot:0,zone:q.zone,edge:"special",slotIndex:q.slotIndex}));
+ // در پایان میزهای گرد ابتدا از پیرامون و گوشه‌ها و سپس از فضای میانی انتخاب می‌شوند.
  const candidates=smartCandidatePositions(82,82,91,seed).map(q=>{
-  const corner=Math.min(q.x-SMART_FLOOR.x,SMART_FLOOR.x+SMART_FLOOR.w-q.x-q.w,q.y-SMART_FLOOR.y,SMART_FLOOR.y+SMART_FLOOR.h-q.y-q.h);
-  return {...q,rank:(q.edge==="perimeter"?0:115)+corner*.22+((Math.round(q.x/91)*13+Math.round(q.y/91)*7+seed*11)%17)};
+  const f=SMART_FLOOR,dist=Math.min(q.x-f.x,q.y-f.y,f.x+f.w-q.x-q.w,f.y+f.h-q.y-q.h);
+  const corner=(q.x<f.x+180||q.x+q.w>f.x+f.w-180)&&(q.y<f.y+180||q.y+q.h>f.y+f.h-180);
+  const zone=q.zone;
+  return {...q,edge:dist<25?"perimeter":"inner",edgeDistance:dist,zone,rank:(dist<25?-180:0)+(corner?-35:0)+dist*.35+((Math.round(q.x/91)*13+Math.round(q.y/91)*7+seed*11)%19)};
  }).sort((a,b)=>a.rank-b.rank);
  const validPositions=[];for(const q of candidates){if(smartCanPlace(q,placed))validPositions.push(q);}
  let best=null;const maxRounds=Math.min(34,validPositions.length);
