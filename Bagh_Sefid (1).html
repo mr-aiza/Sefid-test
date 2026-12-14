@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>باغ سفید | طراحی سالن و مدیریت تجهیزات</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#667085;--line:#dce2eb;--blue:#315eea;--blue2:#eaf0ff;--green:#16836a;--red:#c65c67;--shadow:0 8px 26px rgba(20,35,70,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif}
+header{background:#14213a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0 0 5px}header p{margin:0;color:#cbd5e1;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:10px 13px;background:#edf1f7;color:#243047;cursor:pointer;font-size:13px}
+button.primary{background:var(--blue);color:#fff}button.dark{background:#24334f;color:#fff}button.danger{background:#fff0f1;color:#a52e3b}button:active{transform:translateY(1px)}
+main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+.panel,.workspace{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.panel{padding:15px;height:max-content}.panel h2{font-size:15px;margin:0 0 12px}.group{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}.group:last-child{border:0;margin:0;padding:0}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn-grid button{min-height:44px}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}select,input[type=number]{border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--ink);width:100%}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.workspace{padding:12px;min-width:0}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.toolbar .hint{font-size:12px;color:var(--muted)}
+.canvas-wrap{width:100%;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:12px}
+svg{display:block;width:100%;min-width:0;height:auto;max-width:100%;touch-action:none;user-select:none}
+.floor{fill:#fff;stroke:#26344b;stroke-width:7}.fixed{fill:#e9f5ef;stroke:#16836a;stroke-width:4}.service{fill:#edf2f9;stroke:#7184a5;stroke-width:3}.table-shape{fill:#fff4f3;stroke:#bd5964;stroke-width:4}.table-shape.selected{stroke:#315eea;stroke-width:6;filter:drop-shadow(0 3px 4px #315eea33)}.chair{fill:#222d3e;stroke:#fff;stroke-width:1}.item-label{font-size:17px;fill:#344054;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.fixed-label{font-size:17px;fill:#176b58;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.selection{fill:none;stroke:#315eea;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}.handle{fill:#315eea;stroke:white;stroke-width:2;cursor:nwse-resize}.status{font-size:12px;color:var(--muted);margin-top:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.empty-note{font-size:12px;color:var(--muted);line-height:1.8;background:#f7f9fc;padding:10px;border-radius:10px}
+@media(max-width:850px){
+ main{grid-template-columns:minmax(0,1fr);padding:9px;gap:10px}
+ .workspace{order:1;padding:9px}
+ .panel{order:2;padding:12px}
+ header{align-items:flex-start;padding:13px;gap:10px}
+ header h1{font-size:16px}
+ header p{font-size:11px;line-height:1.7}
+ .actions{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .actions button{padding:9px 5px;font-size:11px;white-space:nowrap}
+ .btn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .btn-grid button{min-height:43px;padding:8px 5px;font-size:12px}
+ .group{padding-bottom:11px;margin-bottom:11px}
+ .group h2{font-size:14px}
+ .field{margin:8px 0}
+ .row{gap:6px}
+ .row button{padding:9px 6px;font-size:12px}
+ .canvas-wrap{overflow:hidden;-webkit-overflow-scrolling:touch}
+ .toolbar{align-items:flex-start;flex-direction:column;gap:5px}
+ .toolbar strong{font-size:14px}
+ .toolbar .hint{font-size:11px;line-height:1.7}
+ .status{font-size:11px;line-height:1.7}
+}
+@media(max-width:420px){
+ .canvas-wrap{width:100%;overflow:hidden}
+ svg{width:100%;min-width:0;max-width:100%;height:auto}
+ main{padding:7px}
+ header{padding:11px}
+ .actions button{font-size:10px}
+ .panel{padding:10px}
+ .workspace{padding:7px}
+ .btn-grid button{font-size:11px}
+ input[type=number],select{font-size:14px;min-height:40px}
+}
+
+/* Bagh Sefid equipment workspace */
+:root{--navy:#17243b;--gold:#c49b58;--softgold:#f8f1e5;--mint:#eaf5f0}
+.app-tabs{max-width:1500px;margin:14px auto 0;padding:0 16px;display:flex;gap:8px;overflow-x:auto}
+.tab{background:#e9edf4;color:#536078;border:1px solid transparent;border-radius:12px 12px 0 0;padding:13px 20px;white-space:nowrap;font-size:13px}
+.tab.active{background:#fff;color:var(--navy);border-color:var(--line);border-bottom-color:#fff;font-weight:bold}
+.tab span{display:inline-grid;place-items:center;min-width:21px;height:21px;border-radius:20px;background:#dfe7fb;color:#315eea;font-size:10px;margin-right:5px}
+.extra-view{grid-column:1/-1;min-width:0}.extra-view[hidden]{display:none!important}
+.view-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:3px 0 18px;flex-wrap:wrap}
+.view-heading h2{font-size:23px;margin:7px 0;color:var(--navy)}.view-heading p{font-size:12px;color:var(--muted);margin:0;line-height:1.9}
+.eyebrow{font-size:9px;letter-spacing:2px;color:var(--gold);font-weight:bold}
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.metric{background:linear-gradient(145deg,#fff,#f8f9fc);border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0;box-shadow:0 5px 18px #17243b08}
+.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:25px;color:var(--navy);margin:10px 0 4px}.metric em{font-size:10px;color:#8a93a3;font-style:normal}
+.report-card{background:#fff;border:1px solid var(--line);border-radius:16px;margin:14px 0;padding:17px;box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.card-head h3{font-size:15px;margin:0 0 6px}.card-head small{font-size:11px;color:var(--muted)}
+.live-pill{font-size:10px;color:#16836a;background:#eaf7f1;border-radius:30px;padding:7px 10px;white-space:nowrap}
+.table-scroll{overflow-x:auto;width:100%}.report-table{border-collapse:collapse;width:100%;min-width:650px}.report-table th,.report-table td{padding:13px 11px;text-align:right;border-bottom:1px solid #edf0f5;font-size:12px;white-space:nowrap}.report-table th{color:#7b8495;background:#f8f9fc;font-size:10px;font-weight:600}.report-table td{color:#344057}.report-table tbody tr:last-child td{border-bottom:0}.report-table td strong{color:var(--navy)}
+.status-ok{color:#16836a;background:#eaf7f1;padding:5px 9px;border-radius:20px;font-size:10px}.status-short{color:#b64b52;background:#fff0f0;padding:5px 9px;border-radius:20px;font-size:10px}
+.breakdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.breakdown-card{background:#f8f9fc;border:1px solid #edf0f5;border-radius:12px;padding:13px}.breakdown-card b{font-size:12px}.breakdown-card p{font-size:11px;color:var(--muted);line-height:1.9;margin:8px 0 0}
+.settings-note{background:#fff8eb;border:1px solid #f0dfc0;border-radius:12px;padding:13px 15px;color:#785d31;font-size:11px;line-height:1.9;margin-bottom:14px}
+.settings-table{min-width:820px}.rule-cell{display:flex;gap:6px;align-items:center;min-width:145px}.rule-cell select,.rule-cell input{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--ink);font-size:11px;min-width:70px}.rule-cell input{width:62px}.rule-cell select{width:88px}
+.stock-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stock-field{border:1px solid #edf0f5;border-radius:12px;padding:13px;background:#fbfcfe}.stock-field label{display:block;color:#667085;font-size:11px;margin-bottom:8px}.stock-field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;background:white}
+.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px;padding:5px 2px 15px}.settings-footer button{background:#fff0f1;color:#a52e3b}
+@media(max-width:850px){.app-tabs{padding:0 9px;margin-top:9px}.tab{padding:11px 13px;font-size:11px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.breakdown-grid,.stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.view-heading h2{font-size:19px}.report-card{padding:12px}}
+@media(max-width:420px){.metric{padding:13px}.metric strong{font-size:22px}.breakdown-grid,.stock-grid{grid-template-columns:1fr 1fr}.view-heading .primary{width:100%}.settings-footer{align-items:flex-start}}
+@media print{header,.app-tabs,#layoutView,aside,.view-heading button,.settings-footer{display:none!important}body{background:#fff}.extra-view{display:block!important}.report-card{box-shadow:none;break-inside:avoid}.metric-grid{grid-template-columns:repeat(4,1fr)}}
+
+</style>
+</head>
+<body>
+<header>
+ <div><h1>باغ سفید | مدیریت سالن</h1><p>طراحی دوبعدی چیدمان · محاسبه تجهیزات · کنترل موجودی انبار</p></div>
+ <div class="actions">
+  <button class="dark" id="saveBtn">ذخیره چیدمان</button>
+  <button id="loadBtn">بارگذاری ذخیره</button>
+  <button id="resetBtn">پاک‌کردن میزها</button>
+ </div>
+</header>
+<nav class="app-tabs" aria-label="بخش‌های برنامه">
+ <button class="tab active" data-tab="layout">⌖ چیدمان سالن</button>
+ <button class="tab" data-tab="equipment">▤ تجهیزات مراسم <span id="equipmentBadge">۰</span></button>
+ <button class="tab" data-tab="settings">⚙ تنظیمات و انبار</button>
+</nav>
+<main>
+ <section class="workspace">
+  <div class="toolbar"><strong>نمای بالا · سالن اصلی</strong><span class="hint">روی میز کلیک کنید تا انتخاب شود؛ برای جابه‌جایی بکشید.</span></div>
+  <div class="canvas-wrap">
+   <svg id="map" viewBox="0 0 1200 1000" aria-label="نقشه دوبعدی سالن">
+    <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#e9edf3" stroke-width="1"/></pattern></defs>
+    <rect width="1200" height="1000" fill="url(#grid)"/>
+    <rect class="floor" x="230" y="175" width="740" height="650" rx="3"/>
+    <rect class="service" x="160" y="85" width="180" height="90" rx="5"/>
+    <path d="M250 85V175" stroke="#7184a5" stroke-width="3"/>
+    <text class="item-label" x="205" y="130">سرویس</text><text class="item-label" x="295" y="130">انبار</text>
+    <rect class="service" x="545" y="130" width="110" height="75" rx="5"/><text class="item-label" x="600" y="168">درِ ورودی</text>
+    <rect class="service" x="860" y="85" width="210" height="90" rx="5"/><path d="M965 85V175" stroke="#7184a5" stroke-width="3"/>
+    <text class="item-label" x="910" y="130">اتاق</text><text class="item-label" x="1015" y="130">رختکن</text>
+    <rect class="fixed" x="230" y="405" width="72" height="135" rx="5"/><text class="fixed-label" x="266" y="470">جایگاه</text><text class="fixed-label" x="266" y="495">عروس و داماد</text>
+    <rect class="fixed" x="730" y="385" width="240" height="205" rx="5"/><text class="fixed-label" x="850" y="485">استیج</text>
+    <rect class="service" x="155" y="825" width="190" height="85" rx="5"/><text class="item-label" x="250" y="868">آبدارخانه؟</text>
+    <rect class="service" x="480" y="825" width="90" height="115" rx="5"/><text class="item-label" x="525" y="875">ورودی سالن ۲</text>
+    <rect class="service" x="570" y="825" width="115" height="115" rx="5"/><text class="item-label" x="627" y="875">آبدارخانه سالن ۲</text>
+    <rect class="service" x="850" y="825" width="220" height="85" rx="5"/><text class="item-label" x="905" y="868">سرویس</text><text class="item-label" x="1015" y="868">ورودی سالن ۲</text>
+    <g id="items"></g>
+   </svg>
+  </div>
+  <div class="status"><span id="statusText">برای شروع، از پنل ابزارها یک میز اضافه کنید.</span><span id="countText">۰ میز · ظرفیت ۰ نفر</span></div>
+ </section>
+ <aside class="panel">
+  <section class="group">
+   <h2>افزودن آیتم به سالن</h2>
+   <div class="btn-grid">
+    <button class="primary" data-add="round">＋ میز گرد</button>
+    <button class="primary" data-add="rect">＋ میز مستطیلی</button>
+    <button class="primary" data-add="donut">＋ میز دوناتی بزرگ</button>
+    <button class="primary" data-add="vip">＋ میز VIP</button>
+   </div>
+   <p class="empty-note">تعداد میزها از پیش تعیین نشده است. هر بار روی یکی از دکمه‌ها بزنید تا یک آیتم جدید به نقشه اضافه شود.</p>
+  </section>
+  <section class="group">
+   <h2>تنظیم آیتم انتخاب‌شده</h2>
+   <div class="field"><label>نوع آیتم</label><input id="selectedName" value="هنوز آیتمی انتخاب نشده" readonly></div>
+   <div class="field"><label>ظرفیت مهمان این میز</label><select id="chairCount" aria-label="ظرفیت مهمان"></select><small id="capacityRule" style="color:#667085;line-height:1.8">ابتدا یک میز انتخاب کنید.</small></div>
+   <div class="field"><label>اندازه آیتم</label>
+    <div class="row"><button id="smaller">− کوچک‌تر</button><button id="larger">＋ بزرگ‌تر</button></div>
+   </div>
+   <div class="field"><label>عرض (واحد نقشه)</label><input type="number" id="itemW" min="35" max="500" step="5"></div>
+   <div class="field"><label>ارتفاع (واحد نقشه)</label><input type="number" id="itemH" min="35" max="500" step="5"></div>
+   <div class="row"><button id="rotateBtn">چرخاندن ۱۵°</button><button class="danger" id="deleteBtn">حذف آیتم</button></div>
+   <p class="empty-note">برای جابه‌جایی، آیتم را با انگشت یا ماوس بکشید. برای تغییر اندازه، آیتم را انتخاب کنید و دستگیره آبی گوشه آن را بکشید یا از دکمه‌های اندازه استفاده کنید.</p>
+  </section>
+  <section class="group">
+   <h2>نمایش نقشه</h2>
+   <div class="row"><button id="zoomOut">− زوم</button><button id="zoomIn">＋ زوم</button></div>
+   <p class="empty-note">استیج و جایگاه عروس و داماد ثابت هستند. میزها و صندلی‌ها قابل اضافه‌کردن، جابه‌جایی و تغییر اندازه‌اند. نقشه هنوز مقیاس واقعی ندارد.</p>
+  </section>
+ </aside>
+ 
+ <section class="extra-view" id="equipmentView" hidden>
+  <div class="view-heading"><div><span class="eyebrow">EVENT PREPARATION</span><h2>گزارش تجهیزات مراسم</h2><p>مقدار موردنیاز با توجه به میزهای چیده‌شده و قوانین تنظیم‌شده محاسبه می‌شود.</p></div><button class="primary" id="printEquipment">⎙ چاپ لیست تجهیزات</button></div>
+  <div class="metric-grid" id="equipmentMetrics"></div>
+  <div class="report-card"><div class="card-head"><div><h3>لیست آماده‌سازی و کسری انبار</h3><small>موجودی انبار از بخش تنظیمات قابل ویرایش است.</small></div><span class="live-pill">● محاسبه زنده</span></div>
+   <div class="table-scroll"><table class="report-table"><thead><tr><th>وسیله</th><th>موردنیاز</th><th>موجودی انبار</th><th>قابل تأمین</th><th>کسری</th><th>وضعیت</th></tr></thead><tbody id="equipmentRows"></tbody></table></div>
+  </div>
+  <div class="report-card"><div class="card-head"><div><h3>جزئیات محاسبه بر اساس نوع میز</h3><small>برای بررسی اینکه هر وسیله از کدام میزها محاسبه شده است.</small></div></div><div id="breakdown" class="breakdown-grid"></div></div>
+ </section>
+ <section class="extra-view" id="settingsView" hidden>
+  <div class="view-heading"><div><span class="eyebrow">INVENTORY & RULES</span><h2>تنظیمات تجهیزات و موجودی انبار</h2><p>قوانین مصرف و موجودی را مطابق شرایط واقعی مجموعه تغییر بده؛ محاسبات بلافاصله به‌روز می‌شوند.</p></div><button class="primary" id="saveSettings">✓ ذخیره تنظیمات</button></div>
+  <div class="settings-note"><b>نکته:</b> «N» یعنی به تعداد نفرات میز، «N−1» یعنی یک عدد کمتر از ظرفیت و «ثابت» یعنی تعداد مشخص برای هر میز.</div>
+  <div class="report-card"><div class="card-head"><div><h3>قوانین مصرف هر وسیله</h3><small>برای هر نوع میز، فرمول جداگانه تعیین کن.</small></div></div>
+   <div class="table-scroll"><table class="report-table settings-table"><thead><tr><th>وسیله</th><th>میز گرد</th><th>میز دوناتی</th><th>میز مستطیلی</th><th>میز VIP</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
+  </div>
+  <div class="report-card"><div class="card-head"><div><h3>موجودی فعلی انبار</h3><small>تعداد واقعی هر وسیله‌ای که در انبار دارید.</small></div></div><div id="stockFields" class="stock-grid"></div></div>
+  <div class="settings-footer"><span id="settingsStatus">تغییرات به‌صورت خودکار در همین مرورگر نگهداری می‌شوند.</span><button id="resetSettings">بازگشت به تنظیمات اولیه</button></div>
+ </section>
+</main>
+<script>
+(()=>{
+const svg=document.getElementById('map'), layer=document.getElementById('items');
+const $=id=>document.getElementById(id);
+let items=[], selected=null, nextId=1, zoom=1, drag=null;
+const names={round:'میز گرد',rect:'میز مستطیلی',donut:'میز دوناتی بزرگ',vip:'میز VIP'};
+const defaults={round:[82,82],rect:[145,75],donut:[170,170],vip:[150,90]};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.round(n*10)/10;
+function add(type){
+ const [w,h]=defaults[type], range=capacityRange({type}), item={id:nextId++,type,x:600-w/2,y:500-h/2,w,h,chairs:range[0],rot:0};
+ items.push(item); selected=item.id; render(); updatePanel();
+}
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
+function capacityRange(it){
+ if(it.type==='donut') return [10,20];
+ if(it.type==='rect') return [8,15];
+ return [9,10];
+}
+function capacityTotal(){return items.reduce((sum,it)=>sum+(Number(it.chairs)||0),0);}
+function render(){
+ layer.innerHTML='';
+ items.forEach(it=>{
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.setAttribute('transform',`translate(${it.x} ${it.y}) rotate(${it.rot||0} ${it.w/2} ${it.h/2})`);
+  g.dataset.id=it.id; g.style.cursor='move';
+  const ns='http://www.w3.org/2000/svg';
+  const el=(tag,attrs)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));g.appendChild(e);return e;};
+  let shape;
+  if(it.type==='round'||it.type==='donut'){
+   shape=el('circle',{cx:it.w/2,cy:it.h/2,r:Math.min(it.w,it.h)/2-5,class:'table-shape'+(selected===it.id?' selected':'')});
+   if(it.type==='donut'){
+    el('circle',{cx:it.w/2,cy:it.h/2,r:Math.min(it.w,it.h)*.14,fill:'#fff',stroke:'#bd5964','stroke-width':4});
+    for(let a=0;a<4;a++){let ang=a*Math.PI/2+Math.PI/4;let x1=it.w/2+Math.cos(ang)*Math.min(it.w,it.h)*.18,y1=it.h/2+Math.sin(ang)*Math.min(it.w,it.h)*.18;let x2=it.w/2+Math.cos(ang)*Math.min(it.w,it.h)*.47,y2=it.h/2+Math.sin(ang)*Math.min(it.w,it.h)*.47;el('line',{x1,y1,x2,y2,stroke:'#bd5964','stroke-width':4});}
+   }
+  }else{
+   shape=el('rect',{x:4,y:4,width:it.w-8,height:it.h-8,rx:it.type==='vip'?18:8,class:'table-shape'+(selected===it.id?' selected':'')});
+  }
+  shape.dataset.id=it.id;
+  const label=el('text',{x:it.w/2,y:it.h/2,class:'item-label'});
+  label.textContent=it.type==='donut'?'دوناتی':names[it.type];
+  const cap=el('text',{x:it.w/2,y:it.h/2+21,class:'item-label'});
+  cap.setAttribute('font-size','13');
+  cap.textContent=`${it.chairs} نفر`;
+  if(selected===it.id){
+   el('rect',{x:-8,y:-8,width:it.w+16,height:it.h+16,rx:8,class:'selection'});
+   el('rect',{x:it.w+1,y:it.h+1,width:16,height:16,rx:4,class:'handle','data-handle':'resize', 'data-id':it.id});
+  }
+  g.addEventListener('pointerdown',e=>startDrag(e,it.id));
+  layer.appendChild(g);
+ });
+ $('countText').textContent=`${items.length} میز · ظرفیت ${capacityTotal()} نفر`;
+}
+function updatePanel(){
+ const it=items.find(x=>x.id===selected);
+ $('selectedName').value=it?`${names[it.type]} #${it.id}`:'هنوز آیتمی انتخاب نشده';
+ $('chairCount').disabled=!it; $('itemW').disabled=!it; $('itemH').disabled=!it;
+ $('larger').disabled=!it; $('smaller').disabled=!it; $('rotateBtn').disabled=!it; $('deleteBtn').disabled=!it;
+ if(it){
+  const [minCap,maxCap]=capacityRange(it);
+  $('chairCount').innerHTML='';
+  for(let n=minCap;n<=maxCap;n++){const opt=document.createElement('option');opt.value=String(n);opt.textContent=`${n} نفر`;$('chairCount').appendChild(opt);}
+  it.chairs=clamp(Number(it.chairs)||minCap,minCap,maxCap);
+  $('chairCount').value=String(it.chairs);
+  $('capacityRule').textContent=`ظرفیت مجاز ${minCap} تا ${maxCap} نفر برای ${names[it.type]}`;
+  $('itemW').value=Math.round(it.w);$('itemH').value=Math.round(it.h);
+ }else{
+  $('chairCount').innerHTML='<option>—</option>';
+  $('capacityRule').textContent='ابتدا یک میز انتخاب کنید.';
+ }
+}
+function point(e){
+ const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function startDrag(e,id){
+ e.preventDefault();e.stopPropagation();
+ const it=items.find(x=>x.id===id); if(!it)return;
+ selected=id; const p=point(e);
+ const isHandle=e.target.dataset.handle==='resize';
+ drag={id,startX:p.x,startY:p.y,x:it.x,y:it.y,w:it.w,h:it.h,resize:isHandle};
+ render();updatePanel();
+ svg.setPointerCapture?.(e.pointerId);
+}
+svg.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ const it=items.find(x=>x.id===drag.id);if(!it)return;
+ const p=point(e),dx=p.x-drag.startX,dy=p.y-drag.startY;
+ if(drag.resize){it.w=clamp(drag.w+dx,45,420);it.h=clamp(drag.h+dy,45,420);}
+ else{it.x=clamp(drag.x+dx,235-it.w/2,965-it.w/2);it.y=clamp(drag.y+dy,180-it.h/2,820-it.h/2);}
+ render();updatePanel();
+});
+function endDrag(){drag=null;}
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('click',e=>{if(e.target===svg||e.target.tagName==='rect'&&e.target.getAttribute('class')==='floor'){selected=null;render();updatePanel();}});
+$('chairCount').addEventListener('change',e=>{const it=items.find(x=>x.id===selected);if(it){it.chairs=Number(e.target.value);render();$('countText').textContent=`${items.length} میز · ظرفیت ${capacityTotal()} نفر`;}});
+$('itemW').addEventListener('change',e=>{const it=items.find(x=>x.id===selected);if(it){it.w=clamp(Number(e.target.value)||it.w,45,420);render();updatePanel();}});
+$('itemH').addEventListener('change',e=>{const it=items.find(x=>x.id===selected);if(it){it.h=clamp(Number(e.target.value)||it.h,45,420);render();updatePanel();}});
+function scale(f){const it=items.find(x=>x.id===selected);if(!it)return;it.w=clamp(it.w*f,45,420);it.h=clamp(it.h*f,45,420);render();updatePanel();}
+$('larger').onclick=()=>scale(1.12);$('smaller').onclick=()=>scale(.89);
+$('rotateBtn').onclick=()=>{const it=items.find(x=>x.id===selected);if(it){it.rot=(it.rot+15)%360;render();}};
+$('deleteBtn').onclick=()=>{items=items.filter(x=>x.id!==selected);selected=null;render();updatePanel();};
+$('zoomIn').onclick=()=>{zoom=clamp(zoom*1.1,.7,1.8);svg.style.width=(100*zoom)+'%';};
+$('zoomOut').onclick=()=>{zoom=clamp(zoom/1.1,.7,1.8);svg.style.width=(100*zoom)+'%';};
+$('saveBtn').onclick=()=>{localStorage.setItem('sefid_hall1_layout',JSON.stringify(items));$('statusText').textContent='چیدمان در همین مرورگر ذخیره شد.';};
+$('loadBtn').onclick=()=>{try{items=JSON.parse(localStorage.getItem('sefid_hall1_layout')||'[]');selected=null;nextId=Math.max(0,...items.map(x=>x.id))+1;render();updatePanel();$('statusText').textContent='چیدمان ذخیره‌شده بارگذاری شد.';}catch(e){$('statusText').textContent='ذخیره‌ای پیدا نشد.';}};
+$('resetBtn').onclick=()=>{if(confirm('همه میزها و صندلی‌های قابل جابه‌جایی پاک شوند؟')){items=[];selected=null;render();updatePanel();$('statusText').textContent='میزها پاک شدند.';}};
+// Equipment rules and stock are independently configurable and saved locally.
+const EQUIP=[{key:'glass',label:'گیلاس دیزاینی',icon:'◉'},{key:'cup',label:'فنجان',icon:'☕'},{key:'fork',label:'چنگال',icon:'♜'},{key:'knife',label:'کارد',icon:'⌁'}];
+const TYPES=['round','donut','rect','vip'];
+const TYPE_LABEL={round:'گرد',donut:'دوناتی',rect:'مستطیلی',vip:'VIP'};
+const initialConfig={rules:{
+ glass:{round:{mode:'fixed',value:3},donut:{mode:'minus',value:1},rect:{mode:'minus',value:1},vip:{mode:'person',value:1}},
+ cup:{round:{mode:'fixed',value:5},donut:{mode:'fixed',value:0},rect:{mode:'fixed',value:0},vip:{mode:'fixed',value:0}},
+ fork:{round:{mode:'person',value:1},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}},
+ knife:{round:{mode:'person',value:1},donut:{mode:'person',value:1},rect:{mode:'person',value:1},vip:{mode:'person',value:1}}
+},stock:{glass:200,cup:150,fork:300,knife:300}};
+let config=loadConfig();
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function loadConfig(){try{const v=JSON.parse(localStorage.getItem('sefid_equipment_config')||'null');if(v&&v.rules&&v.stock)return v;}catch(e){}return clone(initialConfig);}
+function saveConfig(){localStorage.setItem('sefid_equipment_config',JSON.stringify(config));}
+function fa(n){return Number(n||0).toLocaleString('fa-IR');}
+function ruleAmount(rule,chairs){const v=Math.max(0,Number(rule.value)||0);if(rule.mode==='person')return chairs*v;if(rule.mode==='minus')return Math.max(0,chairs-v);return v;}
+function totals(){const result={};EQUIP.forEach(eq=>{result[eq.key]={total:0,byType:{round:0,donut:0,rect:0,vip:0}};TYPES.forEach(type=>items.filter(it=>it.type===type).forEach(it=>{const amount=ruleAmount(config.rules[eq.key][type],Number(it.chairs)||0);result[eq.key].byType[type]+=amount;result[eq.key].total+=amount;}));});return result;}
+function renderEquipment(){const t=totals(),allNeeded=EQUIP.reduce((a,e)=>a+t[e.key].total,0),allShort=EQUIP.reduce((a,e)=>a+Math.max(0,t[e.key].total-(Number(config.stock[e.key])||0)),0);$('equipmentBadge').textContent=fa(allNeeded);
+ $('equipmentMetrics').innerHTML=`<div class="metric"><small>تعداد میزهای چیده‌شده</small><strong>${fa(items.length)}</strong><em>در نقشه سالن</em></div><div class="metric"><small>ظرفیت کل مهمان‌ها</small><strong>${fa(capacityTotal())}</strong><em>نفر</em></div><div class="metric"><small>مجموع اقلام موردنیاز</small><strong>${fa(allNeeded)}</strong><em>تمام گروه‌های تجهیزات</em></div><div class="metric"><small>مجموع کسری انبار</small><strong style="color:${allShort?'#bd5964':'#16836a'}">${fa(allShort)}</strong><em>${allShort?'نیازمند تأمین':'موجودی کافی است'}</em></div>`;
+ $('equipmentRows').innerHTML=EQUIP.map(eq=>{const need=t[eq.key].total,stock=Number(config.stock[eq.key])||0,short=Math.max(0,need-stock),supply=Math.min(need,stock);return `<tr><td><strong>${eq.icon} ${eq.label}</strong></td><td>${fa(need)}</td><td>${fa(stock)}</td><td>${fa(supply)}</td><td><strong style="color:${short?'#bd5964':'#16836a'}">${fa(short)}</strong></td><td><span class="${short?'status-short':'status-ok'}">${short?'کسری موجودی':'موجودی کافی'}</span></td></tr>`;}).join('');
+ $('breakdown').innerHTML=EQUIP.map(eq=>`<div class="breakdown-card"><b>${eq.label}</b><p>${TYPES.map(type=>`${TYPE_LABEL[type]}: ${fa(t[eq.key].byType[type])}`).join('<br>')}<br><b>مجموع: ${fa(t[eq.key].total)}</b></p></div>`).join('');}
+function renderSettings(){const modeLabel={fixed:'ثابت',person:'N · نفری',minus:'N−عدد'};
+ $('rulesRows').innerHTML=EQUIP.map(eq=>`<tr><td><strong>${eq.label}</strong></td>${TYPES.map(type=>{const r=config.rules[eq.key][type];return `<td><div class="rule-cell"><select data-rule="${eq.key}" data-type="${type}" data-part="mode"><option value="fixed" ${r.mode==='fixed'?'selected':''}>ثابت</option><option value="person" ${r.mode==='person'?'selected':''}>N · نفری</option><option value="minus" ${r.mode==='minus'?'selected':''}>N−عدد</option></select><input aria-label="مقدار ${eq.label} ${TYPE_LABEL[type]}" type="number" min="0" max="100" value="${r.value}" data-rule="${eq.key}" data-type="${type}" data-part="value"></div></td>`;}).join('')}</tr>`).join('');
+ $('stockFields').innerHTML=EQUIP.map(eq=>`<div class="stock-field"><label>${eq.icon} موجودی ${eq.label}</label><input type="number" min="0" step="1" value="${Number(config.stock[eq.key])||0}" data-stock="${eq.key}"></div>`).join('');}
+function refreshAll(){renderEquipment();renderSettings();}
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('equipmentView').hidden=tab!=='equipment';$('settingsView').hidden=tab!=='settings';document.querySelector('.workspace').style.display=tab==='layout'?'':'none';document.querySelector('aside.panel').style.display=tab==='layout'?'':'none';if(tab!=='layout')refreshAll();}));
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.rule){const r=config.rules[d.rule][d.type];r[d.part]=d.part==='value'?Math.max(0,Number(e.target.value)||0):e.target.value;saveConfig();renderEquipment();$('settingsStatus').textContent='تنظیمات ذخیره شد و محاسبات به‌روز شدند.';}if(d.stock){config.stock[d.stock]=Math.max(0,Number(e.target.value)||0);saveConfig();renderEquipment();$('settingsStatus').textContent='موجودی انبار ذخیره شد.';}});
+$('saveSettings').onclick=()=>{saveConfig();$('settingsStatus').textContent='تنظیمات تجهیزات و موجودی انبار با موفقیت ذخیره شد.';renderEquipment();};
+$('resetSettings').onclick=()=>{if(confirm('قوانین و موجودی انبار به مقادیر اولیه برگردند؟')){config=clone(initialConfig);saveConfig();refreshAll();$('settingsStatus').textContent='تنظیمات اولیه بازگردانی شد.';}};
+$('printEquipment').onclick=()=>{renderEquipment();window.print();};
+// Preserve equipment configuration alongside the existing layout save/load flow.
+const oldSave=$('saveBtn').onclick; $('saveBtn').onclick=()=>{if(oldSave)oldSave();saveConfig();};
+const oldLoad=$('loadBtn').onclick; $('loadBtn').onclick=()=>{if(oldLoad)oldLoad();config=loadConfig();refreshAll();};
+const oldRender=render; render=function(){oldRender();renderEquipment();};
+refreshAll();updatePanel();render();
+})();
+</script>
+</body>
+</html>
