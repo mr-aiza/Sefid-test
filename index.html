@@ -201,8 +201,9 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
   <section class="group smart-assistant"><h2>✦ دستیار هوشمند چیدمان</h2><div class="field"><label>تعداد مهمان‌ها</label><input id="smartGuests" type="number" min="1" max="500" value="190"></div>
 <div class="smart-table-options"><strong>انتخاب نوع میزها</strong>
 <div class="smart-choice"><label for="smartRound">میز گرد</label><select id="smartRound"><option value="10" selected>استفاده شود · ۱۰ نفره</option><option value="9">استفاده شود · ۹ نفره</option><option value="0">استفاده نشود</option></select></div>
-<div class="smart-choice"><label for="smartDonut">میز دوناتی</label><select id="smartDonut"><option value="2" selected>استفاده شود · ۲ عدد ۲۰ نفره</option><option value="0">استفاده نشود</option></select></div>
+<div class="smart-choice"><label for="smartDonut">میز دوناتی</label><select id="smartDonut"><option value="20" selected>۲ عدد · هرکدام ۲۰ نفره</option><option value="19">۲ عدد · هرکدام 19 نفره</option><option value="18">۲ عدد · هرکدام 18 نفره</option><option value="17">۲ عدد · هرکدام 17 نفره</option><option value="16">۲ عدد · هرکدام 16 نفره</option><option value="15">۲ عدد · هرکدام 15 نفره</option><option value="14">۲ عدد · هرکدام 14 نفره</option><option value="13">۲ عدد · هرکدام 13 نفره</option><option value="12">۲ عدد · هرکدام 12 نفره</option><option value="11">۲ عدد · هرکدام 11 نفره</option><option value="10">۲ عدد · هرکدام 10 نفره</option><option value="0">استفاده نشود</option></select></div>
 <div class="smart-choice"><label for="smartRect">میز مستطیلی</label><select id="smartRect"><option value="0" selected>استفاده نشود</option><option value="1">۱ عدد</option><option value="2">۲ عدد</option></select></div>
+<div class="smart-choice"><label for="smartRectCap">ظرفیت میز مستطیلی</label><select id="smartRectCap"><option value="15" >15 نفره</option><option value="14" >14 نفره</option><option value="13" >13 نفره</option><option value="12" selected>12 نفره</option><option value="11" >11 نفره</option><option value="10" >10 نفره</option><option value="9" >9 نفره</option><option value="8" >8 نفره</option></select></div>
 <div class="smart-choice"><label>میز VIP</label><div class="smart-fixed">۲ عدد ثابت و اجباری</div></div>
 <small>برای هر نوع میز، استفاده یا ظرفیت دلخواه را انتخاب کن. دو میز VIP همیشه در چیدمان باقی می‌مانند.</small></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">تعداد مهمان را وارد کن.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
   <section class="group">
@@ -532,19 +533,19 @@ if(!readEvents().length){
 let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
 const SMART_LEARN_KEY="sefid_smart_choices_v1";
 function smartOptions(){
- const round=Number($('smartRound').value),donuts=Number($('smartDonut').value),rectMax=Number($('smartRect').value);
- return {roundCap:round,donuts,rectMax,vip:true};
+ const round=Number($('smartRound').value),donutCap=Number($('smartDonut').value),rectMax=Number($('smartRect').value),rectCap=Number($('smartRectCap').value);
+ return {roundCap:round,donuts:donutCap?2:0,donutCap,rectMax,rectCap,vip:true};
 }
 function smartMake(guest,rects,opts=smartOptions()){
  const a=[];
  function put(type,cap,w,h,x,y){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0});}
  put('vip',10,150,90,315,390);put('vip',10,150,90,315,520);
  const donutCount=opts.donuts?2:0;
- if(donutCount){put('donut',20,170,170,390,175);put('donut',20,170,170,390,655);}
+ if(donutCount){put('donut',opts.donutCap,170,170,390,175);put('donut',opts.donutCap,170,170,390,655);}
  const rectCount=Math.min(opts.rectMax,Math.max(0,rects));
- for(let i=0;i<rectCount;i++)put('rect',12,145,75,555,i===0?365:545);
+ for(let i=0;i<rectCount;i++)put('rect',opts.rectCap,145,75,555,i===0?365:545);
  const roundCap=opts.roundCap;
- const fixedCapacity=20+donutCount*20+rectCount*12;
+ const fixedCapacity=20+donutCount*opts.donutCap+rectCount*opts.rectCap;
  const rounds=roundCap?Math.ceil(Math.max(0,guest-fixedCapacity)/roundCap):0;
  const xs=[345,445,545,645,800,900],ys=[220,310,420,580,690,780];
  const blocked=[{x:230,y:405,w:72,h:135},{x:730,y:385,w:240,h:205}];
@@ -566,7 +567,9 @@ function smartCompatible(items,opts){
  if(a.filter(x=>x.type==='vip').length!==2)return false;
  if(!opts.donuts&&a.some(x=>x.type==='donut'))return false;
  if(a.filter(x=>x.type==='donut').length>opts.donuts)return false;
+ if(a.some(x=>x.type==='donut'&&Number(x.chairs)!==opts.donutCap))return false;
  if(a.filter(x=>x.type==='rect').length>opts.rectMax)return false;
+ if(a.some(x=>x.type==='rect'&&Number(x.chairs)!==opts.rectCap))return false;
  if(!opts.roundCap&&a.some(x=>x.type==='round'))return false;
  if(opts.roundCap&&a.some(x=>x.type==='round'&&Number(x.chairs)!==opts.roundCap))return false;
  return true;
