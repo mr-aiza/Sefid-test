@@ -20,7 +20,12 @@ main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-column
 .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}select,input[type=number]{border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--ink);width:100%}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 .workspace{padding:12px;min-width:0}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.toolbar .hint{font-size:12px;color:var(--muted)}
-.canvas-wrap{width:100%;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:12px;touch-action:pan-x pan-y}
+.canvas-wrap{width:100%;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:12px;touch-action:none}
+#capacityModal{display:none;position:fixed;inset:0;z-index:1000;background:#10182899;align-items:center;justify-content:center;padding:20px}
+.capacity-dialog{width:min(100%,360px);background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 60px #0003}
+.capacity-dialog h3{margin:0 0 8px;font-size:17px}.capacity-dialog p{font-size:12px;color:#667085;margin:0 0 14px}
+.capacity-dialog select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px}
+.capacity-actions{display:flex;gap:8px;margin-top:16px}.capacity-actions button{flex:1}
 svg{display:block;width:100%;min-width:0;height:auto;max-width:100%;touch-action:none;user-select:none}
 .floor{fill:#fff;stroke:#26344b;stroke-width:7}.fixed{fill:#e9f5ef;stroke:#16836a;stroke-width:4}.service{fill:#edf2f9;stroke:#7184a5;stroke-width:3}.table-shape{fill:#fff4f3;stroke:#bd5964;stroke-width:4}.table-shape.selected{stroke:#315eea;stroke-width:6;filter:drop-shadow(0 3px 4px #315eea33)}.chair{fill:#222d3e;stroke:#fff;stroke-width:1}.item-label{font-size:17px;fill:#344054;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.fixed-label{font-size:17px;fill:#176b58;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.selection{fill:none;stroke:#315eea;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}.handle{fill:#315eea;stroke:white;stroke-width:2;cursor:nwse-resize}.status{font-size:12px;color:var(--muted);margin-top:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .empty-note{font-size:12px;color:var(--muted);line-height:1.8;background:#f7f9fc;padding:10px;border-radius:10px}
@@ -180,21 +185,30 @@ svg{display:block;width:100%;min-width:0;height:auto;max-width:100%;touch-action
 (()=>{
 const svg=document.getElementById('map'), layer=document.getElementById('items');
 const $=id=>document.getElementById(id);
-let items=[], selected=null, nextId=1, zoom=1, drag=null;
+let items=[], selected=null, nextId=1, zoom=1, drag=null, pan=null;
 const names={round:'میز گرد',rect:'میز مستطیلی',donut:'میز دوناتی بزرگ',vip:'میز VIP'};
 const defaults={round:[82,82],rect:[145,75],donut:[170,170],vip:[150,90]};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>Math.round(n*10)/10;
 function add(type){
  const [w,h]=defaults[type], range=capacityRange({type});
- const entered=prompt('این میز چند نفره باشد؟ ('+range[0]+' تا '+range[1]+' نفر)',String(range[0]));
- if(entered===null)return;
- const chairs=Number(entered);
- if(!Number.isInteger(chairs)||chairs<range[0]||chairs>range[1]){
-  alert('ظرفیت این میز باید بین '+range[0]+' تا '+range[1]+' نفر باشد.');return;
+ let modal=$('capacityModal');
+ if(!modal){
+  modal=document.createElement('div');modal.id='capacityModal';
+  modal.innerHTML='<div class="capacity-dialog" role="dialog" aria-modal="true" aria-labelledby="capacityTitle"><h3 id="capacityTitle">ظرفیت میز</h3><p id="capacityHelp"></p><select id="newTableCapacity"></select><div class="capacity-actions"><button type="button" id="cancelCapacity">انصراف</button><button type="button" class="primary" id="confirmCapacity">افزودن میز</button></div></div>';
+  document.body.appendChild(modal);
  }
- const item={id:nextId++,type,x:600-w/2,y:500-h/2,w,h,chairs,rot:0};
- items.push(item); selected=item.id; render(); updatePanel();
+ const select=$('newTableCapacity');select.innerHTML='';
+ for(let n=range[0];n<=range[1];n++){const option=document.createElement('option');option.value=String(n);option.textContent=n+' نفر';select.appendChild(option);}
+ select.value=String(range[0]);$('capacityHelp').textContent='ظرفیت میز '+names[type]+' را انتخاب کن.';
+ modal.style.display='flex';
+ const close=()=>{modal.style.display='none';$('confirmCapacity').onclick=null;$('cancelCapacity').onclick=null;};
+ $('cancelCapacity').onclick=close;
+ $('confirmCapacity').onclick=()=>{
+  const chairs=Number(select.value);
+  const item={id:nextId++,type,x:600-w/2,y:500-h/2,w,h,chairs,rot:0};
+  items.push(item);selected=item.id;render();updatePanel();close();
+ };
 }
 document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
 function capacityRange(it){
@@ -266,7 +280,18 @@ function startDrag(e,id){
  render();updatePanel();
  svg.setPointerCapture?.(e.pointerId);
 }
+svg.addEventListener('pointerdown',e=>{
+ if(e.target.closest&&e.target.closest('g[data-id]'))return;
+ const vb=svg.viewBox.baseVal;
+ pan={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,x:vb.x,y:vb.y,width:vb.width,height:vb.height};
+ svg.setPointerCapture?.(e.pointerId);e.preventDefault();
+});
 svg.addEventListener('pointermove',e=>{
+ if(pan&&pan.pointerId===e.pointerId){
+  const rect=svg.getBoundingClientRect(),sx=pan.width/Math.max(1,rect.width),sy=pan.height/Math.max(1,rect.height);
+  svg.setAttribute('viewBox',[(pan.x-(e.clientX-pan.startX)*sx),(pan.y-(e.clientY-pan.startY)*sy),pan.width,pan.height].join(' '));
+  e.preventDefault();return;
+ }
  if(!drag)return;
  const it=items.find(x=>x.id===drag.id);if(!it)return;
  const p=point(e),dx=p.x-drag.startX,dy=p.y-drag.startY;
@@ -274,7 +299,7 @@ svg.addEventListener('pointermove',e=>{
  else{it.x=clamp(drag.x+dx,235-it.w/2,965-it.w/2);it.y=clamp(drag.y+dy,180-it.h/2,820-it.h/2);}
  render();updatePanel();
 });
-function endDrag(){drag=null;}
+function endDrag(){drag=null;pan=null;}
 svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
 svg.addEventListener('click',e=>{if(e.target===svg||e.target.tagName==='rect'&&e.target.getAttribute('class')==='floor'){selected=null;render();updatePanel();}});
 $('chairCount').addEventListener('change',e=>{const it=items.find(x=>x.id===selected);if(it){it.chairs=Number(e.target.value);render();$('countText').textContent=`${items.length} میز · ظرفیت ${capacityTotal()} نفر`;}});
