@@ -158,19 +158,18 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
 .smart-zone-guide{margin:9px 0 12px;padding:10px;border:1px dashed #c9d4bd;border-radius:12px;background:#f8f8f1}.smart-zone-guide b{display:block;color:#405440;font-size:11px;margin-bottom:8px}.smart-zone-guide div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.smart-zone-guide span{font-size:10px;color:#63725b;background:#edf2e8;border-radius:7px;padding:6px}.smart-zone-guide small{display:block;font-size:10px;line-height:1.8;color:#788078;margin-top:7px}
 
 /* Dedicated smart-layout workspace: live map beside the controls */
-body.smart-tab main{grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+body.smart-tab main{display:block} body.smart-tab .panel{width:100%;max-width:none;position:static;max-height:none;overflow:visible}
 body.smart-tab .panel{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}
 body.smart-tab .panel>.group{display:none}
 body.smart-tab .panel>.smart-assistant{display:block}
-body.smart-tab .workspace .toolbar strong:after{content:" · پیش‌نمایش زنده";color:#16836a;font-size:11px;margin-right:8px}
-body.smart-tab #smartSuggestions{max-height:38vh;overflow-y:auto;padding:2px}
+body.smart-tab #smartSuggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;padding:2px;max-height:none;overflow:visible}
 body.smart-tab .smart-card{border-color:#e1e6ed;transition:border-color .15s,background .15s}
 body.smart-tab .smart-card.is-active{border-color:#b58a43;background:#fffaf0;box-shadow:0 0 0 1px #b58a4330}
-body.smart-tab .smart-card button{width:100%;margin-top:5px}
+body.smart-tab .smart-card button{width:100%;margin-top:8px} .smart-mini-wrap{margin:8px 0;border:1px solid #e8e1d4;border-radius:10px;background:#fbfaf6;overflow:hidden}.smart-mini-map{display:block;width:100%;height:220px}.mini-floor{fill:#fffefa;stroke:#9b9b8b;stroke-width:5}.mini-stage{fill:#e9e1d2;stroke:#9a8668;stroke-width:4}.mini-fixed{fill:#dce7dc;stroke:#789078;stroke-width:4}.mini-round{fill:#d7b76f;fill-opacity:.42;stroke:#98783f;stroke-width:4}.mini-donut{fill:#c5a5d6;fill-opacity:.42;stroke:#8964a0;stroke-width:4}.mini-rect,.mini-vip{fill:#c5d8e8;stroke:#62839d;stroke-width:4}.smart-mini-map text{font-size:12px;text-anchor:middle;dominant-baseline:middle;fill:#514a3e;pointer-events:none}.smart-mini-map .mini-fixed-label{font-size:14px;fill:#5e6f5c}
 @media(max-width:850px){
- body.smart-tab main{grid-template-columns:minmax(0,1fr)}
+ body.smart-tab main{display:block}
  body.smart-tab .panel{position:static;max-height:none;overflow:visible}
- body.smart-tab #smartSuggestions{max-height:280px}
+ body.smart-tab #smartSuggestions{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -476,7 +475,7 @@ function renderSettings(){const modeLabel={fixed:'ثابت',person:'N · نفر�
  $('rulesRows').innerHTML=EQUIP.map(eq=>`<tr><td><strong>${eq.label}</strong></td>${TYPES.map(type=>{const r=config.rules[eq.key][type];return `<td><div class="rule-cell"><select data-rule="${eq.key}" data-type="${type}" data-part="mode"><option value="fixed" ${r.mode==='fixed'?'selected':''}>ثابت</option><option value="person" ${r.mode==='person'?'selected':''}>N · نفری</option><option value="minus" ${r.mode==='minus'?'selected':''}>N−عدد</option></select><input aria-label="مقدار ${eq.label} ${TYPE_LABEL[type]}" type="number" min="0" max="100" value="${r.value}" data-rule="${eq.key}" data-type="${type}" data-part="value"></div></td>`;}).join('')}</tr>`).join('');
  $('stockFields').innerHTML=EQUIP.map(eq=>`<div class="stock-field"><label>${eq.icon} موجودی ${eq.label}</label><input type="number" min="0" step="1" value="${Number(config.stock[eq.key])||0}" data-stock="${eq.key}"></div>`).join('');}
 function refreshAll(){renderEquipment();renderSettings();}
-document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;const work=tab==='layout'||tab==='smart';document.body.classList.toggle('smart-tab',tab==='smart');$('equipmentView').hidden=tab!=='equipment';$('settingsView').hidden=tab!=='settings';document.querySelector('.workspace').style.display=work?'':'none';document.querySelector('aside.panel').style.display=work?'':'none';if(tab==='smart'&&smartPreviewItems)smartPreview(smartPreviewItems);if(tab==='equipment'||tab==='settings')refreshAll();}));
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;const work=tab==='layout';document.body.classList.toggle('smart-tab',tab==='smart');$('equipmentView').hidden=tab!=='equipment';$('settingsView').hidden=tab!=='settings';document.querySelector('.workspace').style.display=work?'':'none';document.querySelector('aside.panel').style.display=(work||tab==='smart')?'':'none';if(tab==='equipment'||tab==='settings')refreshAll();}));
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.rule){const r=config.rules[d.rule][d.type];r[d.part]=d.part==='value'?Math.max(0,Number(e.target.value)||0):e.target.value;saveConfig();renderEquipment();$('settingsStatus').textContent='تنظیمات ذخیره شد و محاسبات به‌روز شدند.';}if(d.stock){config.stock[d.stock]=Math.max(0,Number(e.target.value)||0);saveConfig();renderEquipment();$('settingsStatus').textContent='موجودی انبار ذخیره شد.';}});
 $('saveSettings').onclick=()=>{saveConfig();$('settingsStatus').textContent='تنظیمات تجهیزات و موجودی انبار با موفقیت ذخیره شد.';renderEquipment();};
 $('resetSettings').onclick=()=>{if(confirm('قوانین و موجودی انبار به مقادیر اولیه برگردند؟')){config=clone(initialConfig);saveConfig();refreshAll();$('settingsStatus').textContent='تنظیمات اولیه بازگردانی شد.';}};
@@ -690,18 +689,30 @@ function smartSolve(guest,opts,variant=0){
 }
 function smartMake(guest,rects,opts=smartOptions()){const result=smartSolve(guest,opts,0);return result.items||[];}
 function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;const vip=a.filter(x=>x.type==="vip");if(vip.some((x,i)=>Math.abs(x.x-(i===0?315:315))>1||Math.abs(x.y-(i===0?390:520))>1))return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
-function smartPreview(a){
- const g=$("smartPreview");g.innerHTML="";const ns="http://www.w3.org/2000/svg";
- a.forEach(x=>{
-  const e=document.createElementNS(ns,(x.type==="round"||x.type==="donut")?"circle":"rect");
-  if(x.type==="round"||x.type==="donut"){e.setAttribute("cx",x.x+x.w/2);e.setAttribute("cy",x.y+x.h/2);e.setAttribute("r",Math.min(x.w,x.h)/2-5);}
-  else{e.setAttribute("x",x.x+4);e.setAttribute("y",x.y+4);e.setAttribute("width",x.w-8);e.setAttribute("height",x.h-8);e.setAttribute("rx",10);}
-  e.setAttribute("class","smart-preview-shape");g.appendChild(e);
-  const label=document.createElementNS(ns,"text");label.setAttribute("x",x.x+x.w/2);label.setAttribute("y",x.y+x.h/2+4);label.setAttribute("text-anchor","middle");label.setAttribute("font-size","12");label.setAttribute("fill","#66563d");label.textContent=x.type==="vip"?"VIP":x.type==="donut"?"دوناتی":x.type==="rect"?"مستطیل":"گرد";g.appendChild(label);
- });
- smartPreviewItems=clone(a);$("smartPreviewActions").style.display="block";
+function smartPreview(a){smartPreviewItems=clone(a);$("smartPreviewActions").style.display="block";}
+function smartMiniMap(a){
+ const shapes=a.map(x=>{
+  const label=x.type==="vip"?"VIP":x.type==="donut"?"دوناتی":x.type==="rect"?"مستطیل":"گرد";
+  if(x.type==="round"||x.type==="donut")return '<circle cx="'+(x.x+x.w/2)+'" cy="'+(x.y+x.h/2)+'" r="'+(Math.min(x.w,x.h)/2-5)+'" class="mini-'+x.type+'"/><text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2+4)+'">'+label+'</text>';
+  return '<rect x="'+(x.x+4)+'" y="'+(x.y+4)+'" width="'+(x.w-8)+'" height="'+(x.h-8)+'" rx="8" class="mini-'+x.type+'"/><text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2+4)+'">'+label+'</text>';
+ }).join("");
+ return '<div class="smart-mini-wrap"><svg class="smart-mini-map" viewBox="180 125 820 700" role="img" aria-label="پیش‌نمایش چیدمان پیشنهادی"><rect x="230" y="175" width="740" height="650" rx="5" class="mini-floor"/><rect x="730" y="385" width="240" height="205" rx="4" class="mini-stage"/><text x="850" y="490" class="mini-fixed-label">استیج</text><rect x="230" y="405" width="72" height="135" rx="4" class="mini-fixed"/><text x="266" y="478" class="mini-fixed-label">جایگاه</text>'+shapes+'</svg></div>';
 }
-function smartRenderPlans(candidates,guest){smartPlans=candidates.slice(0,12);const host=$("smartSuggestions");host.innerHTML="";smartPlans.forEach((p,i)=>{const a=p.items,ct=t=>a.filter(x=>x.type===t).length,d=document.createElement("div");d.className="smart-card";const cap=smartCapacity(a),gap=Math.abs(cap-guest);d.innerHTML="<strong>"+(i+1)+". "+p.title+"</strong><p>"+cap+" نفر ظرفیت · "+ct("round")+" گرد · "+ct("donut")+" دوناتی · "+ct("rect")+" مستطیلی · "+ct("vip")+" VIP<br>اختلاف ظرفیت: "+gap+" نفر · میز گرد دیواری: "+a.filter(x=>x.type==="round"&&x.edge==="perimeter").length+" · چیدمان تحلیل‌شده</p><button type=\"button\" data-smart=\""+i+"\">نمایش روی نقشه</button>";host.appendChild(d);});host.querySelectorAll("[data-smart]").forEach(b=>b.onclick=()=>{host.querySelectorAll(".smart-card").forEach(c=>c.classList.remove("is-active"));b.closest(".smart-card").classList.add("is-active");smartPreview(smartPlans[Number(b.dataset.smart)].items);});if(smartPlans.length){host.querySelector(".smart-card")?.classList.add("is-active");smartPreview(smartPlans[0].items);}else{smartPreviewItems=null;$("smartPreview").innerHTML="";$("smartPreviewActions").style.display="none";}}
+function smartRenderPlans(candidates,guest){
+ smartPlans=candidates.slice(0,12);const host=$("smartSuggestions");host.innerHTML="";
+ smartPlans.forEach((p,i)=>{
+  const a=p.items,ct=t=>a.filter(x=>x.type===t).length,d=document.createElement("div"),cap=smartCapacity(a),gap=Math.abs(cap-guest);
+  d.className="smart-card";
+  d.innerHTML="<strong>"+(i+1)+". "+p.title+"</strong><p>"+cap+" نفر ظرفیت · "+ct("round")+" گرد · "+ct("donut")+" دوناتی · "+ct("rect")+" مستطیلی · "+ct("vip")+" VIP<br>اختلاف ظرفیت: "+gap+" نفر · میز گرد دیواری: "+a.filter(x=>x.type==="round"&&x.edge==="perimeter").length+"</p>"+smartMiniMap(a)+'<button type="button" data-smart="'+i+'">انتخاب این چیدمان برای اعمال</button>';
+  host.appendChild(d);
+ });
+ host.querySelectorAll("[data-smart]").forEach(b=>b.onclick=()=>{
+  host.querySelectorAll(".smart-card").forEach(c=>c.classList.remove("is-active"));
+  b.closest(".smart-card").classList.add("is-active");smartPreview(smartPlans[Number(b.dataset.smart)].items);
+ });
+ if(smartPlans.length){host.querySelector(".smart-card")?.classList.add("is-active");smartPreview(smartPlans[0].items);}
+ else{smartPreviewItems=null;$("smartPreviewActions").style.display="none";}
+}
 function smartShow(){
  const n=Math.max(1,Number($("smartGuests").value)||1),opts=smartOptions();
  if(!opts.roundCap&&!opts.donuts&&!opts.rectMax){$("smartStatus").textContent="حداقل یک نوع میز را انتخاب کن.";return;}
