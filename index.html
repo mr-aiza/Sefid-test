@@ -553,7 +553,7 @@ if(!readEvents().length){
 
 let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
 const SMART_LEARN_KEY="sefid_smart_choices_v1";
-const SMART_FLOOR={x:230,y:175,w:740,h:650},SMART_STAGE={x:730,y:385,w:240,h:205},SMART_BRIDAL={x:230,y:405,w:72,h:135},SMART_CLEARANCE=8;
+const SMART_FLOOR={x:230,y:175,w:740,h:650},SMART_STAGE={x:730,y:385,w:240,h:205},SMART_BRIDAL={x:230,y:405,w:72,h:135},SMART_CLEARANCE=3;
 const SMART_ZONES=[
  {id:"ul",name:"بالا سمت چپ",slots:[[315,190],[415,190],[515,190]]},
  {id:"ur",name:"بالا سمت راست",slots:[[715,190],[815,190]]},
@@ -588,7 +588,7 @@ function smartBaseItems(opts){
  return a;
 }
 function smartCandidatePositions(w,h,step,variant){
- const out=[],f=SMART_FLOOR,pad=8,offset=(variant%4)*7;
+ const out=[],f=SMART_FLOOR,pad=4,offset=(variant%4)*4;
  for(let y=f.y+pad;y<=f.y+f.h-h-pad;y+=step){
   const row=Math.round((y-f.y-pad)/step),stagger=row%2?step*.48:0;
   for(let x=f.x+pad+stagger+offset;x<=f.x+f.w-w-pad;x+=step){
@@ -628,14 +628,14 @@ function smartSpecialSlots(type){
  // جایگاه‌های موقت بر اساس توضیح نقاشی: دوناتی‌ها در دو موقعیت بالا و دو موقعیت پایین؛
  // مستطیلی‌ها در دو نوار افقی بالا و پایین. این‌ها جایگاه اختصاصی‌اند، نه شبکه عمومی.
  if(type==="donut")return [
-  {x:330,y:190,w:170,h:170,zone:"upper-left",edge:"special"},
-  {x:545,y:190,w:170,h:170,zone:"upper-right",edge:"special"},
-  {x:330,y:635,w:170,h:170,zone:"lower-left",edge:"special"},
-  {x:545,y:635,w:170,h:170,zone:"lower-right",edge:"special"}
+  {x:340,y:200,w:150,h:150,zone:"upper-left",edge:"special"},
+  {x:555,y:200,w:150,h:150,zone:"upper-right",edge:"special"},
+  {x:340,y:645,w:150,h:150,zone:"lower-left",edge:"special"},
+  {x:555,y:645,w:150,h:150,zone:"lower-right",edge:"special"}
  ];
  return [
-  {x:475,y:370,w:145,h:75,zone:"upper-band",edge:"special"},
-  {x:475,y:545,w:145,h:75,zone:"lower-band",edge:"special"}
+  {x:480,y:373,w:135,h:69,zone:"upper-band",edge:"special"},
+  {x:480,y:548,w:135,h:69,zone:"lower-band",edge:"special"}
  ];
 }
 function smartChooseSpecial(type,count,placed,seed){
@@ -667,7 +667,7 @@ function smartSolve(guest,opts,variant=0){
  if(opts.rectMax&&!rectSlots)return {valid:false,items:placed,reason:"جایگاه‌های اختصاصی مستطیلی با انتخاب دوناتی‌ها تداخل دارند."};
  (rectSlots||[]).forEach(q=>placed.push({id:id++,type:"rect",chairs:opts.rectCap,w:q.w,h:q.h,x:q.x,y:q.y,rot:0,zone:q.zone,edge:"special",slotIndex:q.slotIndex}));
  // در پایان میزهای گرد ابتدا از پیرامون و گوشه‌ها و سپس از فضای میانی انتخاب می‌شوند.
- const candidates=smartCandidatePositions(82,82,91,seed).map(q=>{
+ const candidates=smartCandidatePositions(78,78,84,seed).map(q=>{
   const f=SMART_FLOOR,dist=Math.min(q.x-f.x,q.y-f.y,f.x+f.w-q.x-q.w,f.y+f.h-q.y-q.h);
   const corner=(q.x<f.x+180||q.x+q.w>f.x+f.w-180)&&(q.y<f.y+180||q.y+q.h>f.y+f.h-180);
   const zone=q.zone;
@@ -677,7 +677,7 @@ function smartSolve(guest,opts,variant=0){
  let best=null;const maxRounds=opts.roundCap?Math.min(34,validPositions.length):0;
  for(let wanted=0;wanted<=maxRounds;wanted++){
   const test=clone(placed),taken=[];
-  for(const q of validPositions){if(taken.length>=wanted)break;if(smartCanPlace(q,test)){const t={id:id+taken.length,type:"round",chairs:opts.roundCap,w:82,h:82,x:q.x,y:q.y,rot:0,zone:q.zone,edge:q.edge};test.push(t);taken.push(t);}}
+  for(const q of validPositions){if(taken.length>=wanted)break;if(smartCanPlace(q,test)){const t={id:id+taken.length,type:"round",chairs:opts.roundCap,w:78,h:78,x:q.x,y:q.y,rot:0,zone:q.zone,edge:q.edge};test.push(t);taken.push(t);}}
   if(taken.length!==wanted)continue;
   const score=smartLayoutScore(test,guest,seed);
   if(!best||score<best.score)best={valid:true,items:test,score,reason:"",roundCount:wanted};
