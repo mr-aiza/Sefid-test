@@ -253,6 +253,8 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
   <div class="settings-footer"><span id="settingsStatus">تغییرات به‌صورت خودکار در همین مرورگر نگهداری می‌شوند.</span><button id="resetSettings">بازگشت به تنظیمات اولیه</button></div>
  </section>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 (()=>{
 const svg=document.getElementById('map'), layer=document.getElementById('items');
@@ -401,7 +403,7 @@ svg.addEventListener('touchmove',e=>{
 },{passive:false});
 svg.addEventListener('touchend',e=>{if(e.touches.length<2)pinchStartDistance=0;},{passive:false});
 svg.addEventListener('touchcancel',()=>{pinchStartDistance=0;});
-$('saveBtn').onclick=()=>{localStorage.setItem('sefid_hall1_layout',JSON.stringify(items));$('statusText').textContent='چیدمان در همین مرورگر ذخیره شد.';};
+$('saveBtn').onclick=()=>{localStorage.setItem('sefid_hall1_layout',JSON.stringify(items));if(window.sefidCloudReady)window.sefidCloudRef.set({layout:items,updatedAt:Date.now()},{merge:true}).then(()=>$('statusText').textContent='چیدمان در فضای ابری ذخیره شد.').catch(e=>{console.error(e);});else $('statusText').textContent='اتصال ابری هنوز آماده نیست.';};
 $('loadBtn').onclick=()=>{try{items=JSON.parse(localStorage.getItem('sefid_hall1_layout')||'[]');selected=null;nextId=Math.max(0,...items.map(x=>x.id))+1;render();updatePanel();$('statusText').textContent='چیدمان ذخیره‌شده بارگذاری شد.';}catch(e){$('statusText').textContent='ذخیره‌ای پیدا نشد.';}};
 $('resetBtn').onclick=()=>{if(confirm('همه میزها و صندلی‌های قابل جابه‌جایی پاک شوند؟')){items=[];selected=null;render();updatePanel();$('statusText').textContent='میزها پاک شدند.';}};
 // Equipment rules and stock are independently configurable and saved locally.
@@ -442,7 +444,7 @@ function normalizeConfig(value){
  return base;
 }
 function loadConfig(){try{return normalizeConfig(JSON.parse(localStorage.getItem('sefid_equipment_config')||'null'));}catch(e){return clone(initialConfig);}}
-function saveConfig(){config.schemaVersion=2;localStorage.setItem('sefid_equipment_config',JSON.stringify(config));}
+function saveConfig(){config.schemaVersion=2;localStorage.setItem('sefid_equipment_config',JSON.stringify(config));if(window.sefidCloudReady)window.sefidCloudRef.set({config:config,updatedAt:Date.now()},{merge:true}).catch(e=>console.error(e));}
 function fa(n){return Number(n||0).toLocaleString('fa-IR');}
 function ruleAmount(rule,chairs){const v=Math.max(0,Number(rule.value)||0);if(rule.mode==='person')return chairs*v;if(rule.mode==='minus')return Math.max(0,chairs-v);return v;}
 function totals(){const result={};EQUIP.forEach(eq=>{result[eq.key]={total:0,byType:{round:0,donut:0,rect:0,vip:0}};TYPES.forEach(type=>items.filter(it=>it.type===type).forEach(it=>{const amount=ruleAmount(config.rules[eq.key][type],Number(it.chairs)||0);result[eq.key].byType[type]+=amount;result[eq.key].total+=amount;}));});return result;}
@@ -470,7 +472,7 @@ function readEvents(){
  try{const value=JSON.parse(localStorage.getItem(EVENTS_KEY)||'[]');return Array.isArray(value)?value:[];}
  catch(error){return [];}
 }
-function writeEvents(events){localStorage.setItem(EVENTS_KEY,JSON.stringify(events));}
+function writeEvents(events){localStorage.setItem(EVENTS_KEY,JSON.stringify(events));if(window.sefidCloudReady)window.sefidCloudRef.set({events:events,updatedAt:Date.now()},{merge:true}).catch(e=>console.error(e));}
 function refreshEventSelect(preferredId){
  const select=$('eventSelect'),events=readEvents(),previous=preferredId||select.value;
  select.innerHTML='<option value="">انتخاب مراسم ذخیره‌شده</option>';
@@ -618,6 +620,28 @@ $('smartUndo').onclick=()=>{if(!smartPreviousItems)return;items=clone(smartPrevi
 $('smartCancel').onclick=()=>{smartPreviewItems=null;$('smartPreview').innerHTML='';$('smartPreviewActions').style.display='none';$('smartStatus').textContent='پیش‌نمایش لغو شد.';};
 
 refreshAll();updatePanel();render();
+(function initSefidCloud(){
+ const cfg={apiKey:"AIzaSyDLZAn6jrhjIbkw40M-8ztFz3qkhVrSO4",authDomain:"sefid-b62bd.firebaseapp.com",projectId:"sefid-b62bd",storageBucket:"sefid-b62bd.firebasestorage.app",messagingSenderId:"595565263741",appId:"1:595565263741:web:49af688951fb44952daa14"};
+ function status(msg){if($('statusText'))$('statusText').textContent=msg;}
+ try{
+  if(!window.firebase||!firebase.firestore){status('کتابخانه Firebase بارگذاری نشد.');return;}
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  const ref=firebase.firestore().collection('sharedWorkspace').doc('main');
+  window.sefidCloudRef=ref;
+  ref.onSnapshot(async snap=>{
+   if(!snap.exists){
+    try{await ref.set({events:readEvents(),config:config,layout:items,updatedAt:Date.now()},{merge:true});window.sefidCloudReady=true;status('فضای ابری اولیه ساخته شد.');}
+    catch(e){console.error(e);status('اتصال ناموفق؛ قوانین Firestore را بررسی کنید.');}
+    return;
+   }
+   const data=snap.data()||{};window.sefidCloudReady=true;
+   if(Array.isArray(data.events)){localStorage.setItem(EVENTS_KEY,JSON.stringify(data.events));refreshEventSelect();}
+   if(data.config){config=normalizeConfig(data.config);localStorage.setItem('sefid_equipment_config',JSON.stringify(config));refreshAll();}
+   if(Array.isArray(data.layout)){items=clone(data.layout);localStorage.setItem('sefid_hall1_layout',JSON.stringify(items));nextId=Math.max(0,...items.map(x=>Number(x.id)||0))+1;selected=null;render();updatePanel();}
+   status('متصل به فضای ابری؛ تغییرات مشترک همه کاربران');
+  },e=>{window.sefidCloudReady=false;console.error(e);status('خطای Firebase؛ قوانین Firestore را بررسی کنید.');});
+ }catch(e){console.error(e);status('راه‌اندازی Firebase ناموفق بود.');}
+})();
 })();
 </script>
 </body>
