@@ -658,7 +658,7 @@ function smartSolve(guest,opts,variant=0){
   return {...q,edge:dist<25?"perimeter":"inner",edgeDistance:dist,zone,rank:(dist<25?-180:0)+(corner?-35:0)+dist*.35+((Math.round(q.x/91)*13+Math.round(q.y/91)*7+seed*11)%19)};
  }).sort((a,b)=>a.rank-b.rank);
  const validPositions=[];for(const q of candidates){if(smartCanPlace(q,placed))validPositions.push(q);}
- let best=null;const maxRounds=Math.min(34,validPositions.length);
+ let best=null;const maxRounds=opts.roundCap?Math.min(34,validPositions.length):0;
  for(let wanted=0;wanted<=maxRounds;wanted++){
   const test=clone(placed),taken=[];
   for(const q of validPositions){if(taken.length>=wanted)break;if(smartCanPlace(q,test)){const t={id:id+taken.length,type:"round",chairs:opts.roundCap,w:82,h:82,x:q.x,y:q.y,rot:0,zone:q.zone,edge:q.edge};test.push(t);taken.push(t);}}
