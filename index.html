@@ -153,7 +153,7 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
  .toolbar{padding-bottom:7px}
 }
 
-.smart-table-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;padding:10px;background:#fff;border:1px solid #e8e1d4;border-radius:10px}.smart-table-options strong,.smart-table-options small{grid-column:1/-1}.smart-table-options label{display:flex;align-items:center;gap:6px;font-size:12px}.smart-table-options input{accent-color:#687b51;width:17px;height:17px}.smart-table-options small{font-size:10px;color:#667085;line-height:1.8}.smart-assistant{background:#f7f3e8;border:1px solid #e6dcc5;border-radius:14px;padding:12px}.smart-card{background:#fff;border:1px solid #e8e1d4;border-radius:11px;padding:9px;margin-top:8px}.smart-card strong{font-size:12px;color:#405440}.smart-card p{font-size:11px;line-height:1.8}.smart-preview-shape{fill:#d7b76f;fill-opacity:.25;stroke:#9b7a3f;stroke-width:4;stroke-dasharray:7 5}
+.smart-table-options{display:grid;grid-template-columns:1fr;gap:9px;margin:10px 0;padding:11px;background:#fff;border:1px solid #e8e1d4;border-radius:12px}.smart-table-options strong,.smart-table-options small{grid-column:1/-1}.smart-choice{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:8px}.smart-choice label{font-size:12px;color:#405440;font-weight:600}.smart-choice select{width:100%;min-width:0;padding:9px;border:1px solid #e3ddcf;border-radius:9px;background:#fff;font-size:12px}.smart-fixed{font-size:11px;color:#66785a;background:#edf3e8;border-radius:8px;padding:9px}.smart-table-options small{font-size:10px;color:#667085;line-height:1.8}.smart-assistant{background:#f7f3e8;border:1px solid #e6dcc5;border-radius:14px;padding:12px}.smart-card{background:#fff;border:1px solid #e8e1d4;border-radius:11px;padding:9px;margin-top:8px}.smart-card strong{font-size:12px;color:#405440}.smart-card p{font-size:11px;line-height:1.8}.smart-preview-shape{fill:#d7b76f;fill-opacity:.25;stroke:#9b7a3f;stroke-width:4;stroke-dasharray:7 5}
 </style>
 </head>
 <body>
@@ -199,13 +199,12 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
  </section>
  <aside class="panel">
   <section class="group smart-assistant"><h2>✦ دستیار هوشمند چیدمان</h2><div class="field"><label>تعداد مهمان‌ها</label><input id="smartGuests" type="number" min="1" max="500" value="190"></div>
-<div class="smart-table-options"><strong>میزهای مجاز در چیدمان</strong>
-<label><input type="checkbox" id="smartRound9" checked> میز گرد ۹ نفره</label>
-<label><input type="checkbox" id="smartRound10" checked> میز گرد ۱۰ نفره</label>
-<label><input type="checkbox" id="smartDonut" checked> میز دوناتی بزرگ (۲۰ نفره)</label>
-<label><input type="checkbox" id="smartRect" checked> میز مستطیلی</label>
-<label><input type="checkbox" id="smartVip" checked disabled> میز VIP (دو عدد ثابت و اجباری)</label>
-<small>برای VIP طبق چیدمان استاندارد دو میز در نظر گرفته می‌شود. حداقل یکی از ظرفیت‌های میز گرد را انتخاب کن.</small></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">تعداد مهمان را وارد کن.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
+<div class="smart-table-options"><strong>انتخاب نوع میزها</strong>
+<div class="smart-choice"><label for="smartRound">میز گرد</label><select id="smartRound"><option value="10" selected>استفاده شود · ۱۰ نفره</option><option value="9">استفاده شود · ۹ نفره</option><option value="0">استفاده نشود</option></select></div>
+<div class="smart-choice"><label for="smartDonut">میز دوناتی</label><select id="smartDonut"><option value="2" selected>استفاده شود · ۲ عدد ۲۰ نفره</option><option value="0">استفاده نشود</option></select></div>
+<div class="smart-choice"><label for="smartRect">میز مستطیلی</label><select id="smartRect"><option value="0" selected>استفاده نشود</option><option value="1">۱ عدد</option><option value="2">۲ عدد</option></select></div>
+<div class="smart-choice"><label>میز VIP</label><div class="smart-fixed">۲ عدد ثابت و اجباری</div></div>
+<small>برای هر نوع میز، استفاده یا ظرفیت دلخواه را انتخاب کن. دو میز VIP همیشه در چیدمان باقی می‌مانند.</small></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">تعداد مهمان را وارد کن.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
   <section class="group">
    <h2>افزودن آیتم به سالن</h2>
    <div class="btn-grid">
@@ -533,18 +532,20 @@ if(!readEvents().length){
 let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
 const SMART_LEARN_KEY="sefid_smart_choices_v1";
 function smartOptions(){
- return {roundCaps:[...( $('smartRound9').checked?[9]:[]),...($('smartRound10').checked?[10]:[])],donut:$('smartDonut').checked,rect:$('smartRect').checked,vip:$('smartVip').checked};
+ const round=Number($('smartRound').value),donuts=Number($('smartDonut').value),rectMax=Number($('smartRect').value);
+ return {roundCap:round,donuts,rectMax,vip:true};
 }
 function smartMake(guest,rects,opts=smartOptions()){
  const a=[];
  function put(type,cap,w,h,x,y){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0});}
- if(opts.vip){put('vip',10,150,90,315,390);put('vip',10,150,90,315,520);}
- if(opts.donut){put('donut',20,170,170,390,175);put('donut',20,170,170,390,655);}
- const rectCount=opts.rect?Math.min(2,rects):0;
+ put('vip',10,150,90,315,390);put('vip',10,150,90,315,520);
+ const donutCount=opts.donuts?2:0;
+ if(donutCount){put('donut',20,170,170,390,175);put('donut',20,170,170,390,655);}
+ const rectCount=Math.min(opts.rectMax,Math.max(0,rects));
  for(let i=0;i<rectCount;i++)put('rect',12,145,75,555,i===0?365:545);
- const roundCap=opts.roundCaps.includes(10)?10:(opts.roundCaps[0]||10);
- const fixedCapacity=(opts.vip?20:0)+(opts.donut?40:0)+rectCount*12;
- const rounds=Math.ceil(Math.max(0,guest-fixedCapacity)/roundCap);
+ const roundCap=opts.roundCap;
+ const fixedCapacity=20+donutCount*20+rectCount*12;
+ const rounds=roundCap?Math.ceil(Math.max(0,guest-fixedCapacity)/roundCap):0;
  const xs=[345,445,545,645,800,900],ys=[220,310,420,580,690,780];
  const blocked=[{x:230,y:405,w:72,h:135},{x:730,y:385,w:240,h:205}];
  function overlap(q,o){return q.x<o.x+o.w+15&&q.x+q.w+15>o.x&&q.y<o.y+o.h+15&&q.y+q.h+15>o.y;}
@@ -560,6 +561,16 @@ function smartMake(guest,rects,opts=smartOptions()){
  }
  return a;
 }
+function smartCompatible(items,opts){
+ const a=items||[];
+ if(a.filter(x=>x.type==='vip').length!==2)return false;
+ if(!opts.donuts&&a.some(x=>x.type==='donut'))return false;
+ if(a.filter(x=>x.type==='donut').length>opts.donuts)return false;
+ if(a.filter(x=>x.type==='rect').length>opts.rectMax)return false;
+ if(!opts.roundCap&&a.some(x=>x.type==='round'))return false;
+ if(opts.roundCap&&a.some(x=>x.type==='round'&&Number(x.chairs)!==opts.roundCap))return false;
+ return true;
+}
 function smartCap(a){return a.reduce((v,x)=>v+(Number(x.chairs)||0),0);}
 function smartPreview(a){
  const g=$('smartPreview');g.innerHTML='';
@@ -571,25 +582,33 @@ function smartPreview(a){
 }
 function smartShow(){
  const n=Math.max(1,Number($('smartGuests').value)||1),opts=smartOptions();
- if(!opts.roundCaps.length){$('smartStatus').textContent='حداقل یکی از گزینه‌های میز گرد ۹ یا ۱۰ نفره را انتخاب کن.';return;}
- if(!opts.vip){$('smartStatus').textContent='طبق قانون ثابت سالن، دو میز VIP در همه چیدمان‌ها الزامی هستند.';return;}
+ if(!opts.roundCap&&!opts.donuts&&!opts.rectMax){$('smartStatus').textContent='حداقل یک نوع میز غیر از VIP را برای چیدمان انتخاب کن.';return;}
  let learned=[];try{learned=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||'[]');}catch(e){}
- const saved=readEvents().map(e=>({title:'ذخیره قبلی: '+e.name,items:clone(e.items||[])})).filter(e=>Math.abs(smartCap(e.items)-n)<=20).sort((a,b)=>Math.abs(smartCap(a.items)-n)-Math.abs(smartCap(b.items)-n)).slice(0,2);
- const learnedMatches=learned.filter(e=>Math.abs((Number(e.guests)||smartCap(e.items||[]))-n)<=20).sort((a,b)=>Math.abs(a.guests-n)-Math.abs(b.guests-n)).slice(0,1).map(e=>({title:'الگوی انتخاب‌شده قبلی',items:clone(e.items||[])}));
- smartPlans=learnedMatches.concat(saved,[0,1,2].map((r)=>({title:['چیدمان با میزهای گرد','چیدمان با یک میز مستطیلی','چیدمان با دو میز مستطیلی'][r],items:smartMake(n,r,opts)})));
+ const candidates=[];
+ learned.filter(e=>smartCompatible(e.items,opts)).forEach(e=>candidates.push({title:'الگوی انتخاب‌شده قبلی',items:clone(e.items||[]),sourceRank:0}));
+ readEvents().forEach(e=>{const a=clone(e.items||[]);if(smartCompatible(a,opts))candidates.push({title:'ذخیره قبلی: '+e.name,items:a,sourceRank:1});});
+ const rectVariants=opts.rectMax===0?[0]:opts.rectMax===1?[0,1]:[0,1,2];
+ rectVariants.forEach((r)=>candidates.push({title:r===0?'چیدمان با میزهای گرد و دوناتی':r===1?'چیدمان با یک میز مستطیلی':'چیدمان با دو میز مستطیلی',items:smartMake(n,r,opts),sourceRank:2}));
+ candidates.sort((a,b)=>{
+  const da=Math.abs(smartCap(a.items)-n),db=Math.abs(smartCap(b.items)-n);
+  return da-db||(a.sourceRank-b.sourceRank)||(smartCap(a.items)-smartCap(b.items));
+ });
+ smartPlans=candidates.slice(0,8);
  const host=$('smartSuggestions');host.innerHTML='';
  smartPlans.forEach((p,i)=>{const d=document.createElement('div');d.className='smart-card';const a=p.items,ct=t=>a.filter(x=>x.type===t).length;
- d.innerHTML='<strong>'+p.title+'</strong><p>'+smartCap(a)+' نفر ظرفیت · '+ct('round')+' گرد · '+ct('donut')+' دوناتی · '+ct('rect')+' مستطیلی · '+ct('vip')+' VIP<br>اختلاف: '+(smartCap(a)-n)+' نفر</p><button data-smart="'+i+'">پیش‌نمایش روی نقشه</button>';host.appendChild(d);});
+ d.innerHTML='<strong>'+(i+1)+'. '+p.title+'</strong><p>'+smartCap(a)+' نفر ظرفیت · '+ct('round')+' گرد · '+ct('donut')+' دوناتی · '+ct('rect')+' مستطیلی · '+ct('vip')+' VIP<br>اختلاف ظرفیت: '+Math.abs(smartCap(a)-n)+' نفر '+(smartCap(a)>=n?'بیشتر':'کمتر')+'</p><button data-smart="'+i+'">پیش‌نمایش روی نقشه</button>';host.appendChild(d);});
  host.querySelectorAll('[data-smart]').forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));
- $('smartStatus').textContent=saved.length?'ذخیره‌های قبلی در بازه ±۲۰ نفر بررسی شدند؛ پیشنهادهای تازه نیز آماده‌اند.':'ذخیره‌ای در بازه ±۲۰ نفر پیدا نشد؛ الگوهای جدید ساخته شدند.';
+ $('smartStatus').textContent=smartPlans.length?'پیشنهادها از کمترین اختلاف ظرفیت به بیشترین مرتب شده‌اند.':'با این انتخاب‌ها الگویی پیدا نشد؛ نوع میزها را تغییر بده.';
 }
 $('smartGenerate').onclick=smartShow;
 $('smartLibrary').onclick=()=>{
- smartPlans=[];for(let n=120;n<=280;n+=10)smartPlans.push({title:'الگوی '+n+' نفره',items:smartMake(n,0,smartOptions())});
+ const opts=smartOptions(),target=Math.max(120,Number($('smartGuests').value)||120);
+ smartPlans=[];for(let n=120;n<=280;n+=10)smartPlans.push({title:'الگوی '+n+' نفره',items:smartMake(n,0,opts)});
+ smartPlans.sort((a,b)=>Math.abs(smartCap(a.items)-target)-Math.abs(smartCap(b.items)-target));
  const host=$('smartSuggestions');host.innerHTML='';
- smartPlans.forEach((p,i)=>{const d=document.createElement('div');d.className='smart-card';d.innerHTML='<strong>'+p.title+'</strong><p>ظرفیت '+smartCap(p.items)+' نفر · ۲ VIP · ۲ دوناتی</p><button data-smart="'+i+'">پیش‌نمایش</button>';host.appendChild(d);});
+ smartPlans.forEach((p,i)=>{const d=document.createElement('div');d.className='smart-card';d.innerHTML='<strong>'+(i+1)+'. '+p.title+'</strong><p>ظرفیت '+smartCap(p.items)+' نفر · اختلاف با مهمان‌ها: '+Math.abs(smartCap(p.items)-target)+' نفر</p><button data-smart="'+i+'">پیش‌نمایش</button>';host.appendChild(d);});
  host.querySelectorAll('[data-smart]').forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));
- $('smartStatus').textContent='۱۷ الگوی مستقل آماده شد و در مراسم‌های شخصی ذخیره نمی‌شوند.';
+ $('smartStatus').textContent='۱۷ الگوی مستقل بر اساس کمترین اختلاف با تعداد مهمان‌ها مرتب شدند.';
 };
 $('smartApply').onclick=()=>{if(!smartPreviewItems)return;smartPreviousItems=clone(items);items=clone(smartPreviewItems);nextId=Math.max(0,...items.map(x=>Number(x.id)||0))+1;selected=null;smartPreviewItems=null;$('smartPreview').innerHTML='';$('smartPreviewActions').style.display='none';$('smartUndo').style.display='block';render();updatePanel();try{const history=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||'[]');history.push({guests:Number($('smartGuests').value)||smartCap(items),items:clone(items),at:Date.now()});localStorage.setItem(SMART_LEARN_KEY,JSON.stringify(history.slice(-50)));}catch(e){}$('smartStatus').textContent='چیدمان اعمال شد؛ انتخابت برای پیشنهادهای بعدی یاد گرفته می‌شود و ذخیره‌های قبلی دست‌نخورده‌اند.';};
 $('smartUndo').onclick=()=>{if(!smartPreviousItems)return;items=clone(smartPreviousItems);smartPreviousItems=null;$('smartUndo').style.display='none';selected=null;render();updatePanel();$('smartStatus').textContent='چیدمان قبلی بازگردانده شد.';};
