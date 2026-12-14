@@ -567,34 +567,113 @@ function smartSlotsByZone(variant=0){
 function smartOptions(){const round=Number($("smartRound").value),donuts=Number($("smartDonutCount").value),donutCap=Number($("smartDonutCap").value),rectMax=Number($("smartRect").value),rectCap=Number($("smartRectCap").value);return {roundCap:round,donuts,donutCap,rectMax,rectCap,vip:true};}
 function smartBaseItems(opts){
  const a=[];function put(type,cap,w,h,x,y,zone){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0,zone:zone||"fixed"});}
- put("vip",10,150,90,315,390,"vip");put("vip",10,150,90,315,520,"vip");
- const ds=[[750,195],[750,630]];for(let i=0;i<opts.donuts;i++){const p=ds[i];put("donut",opts.donutCap,170,170,p[0],p[1],"right-of-stage");}
- const rs=[[500,385],[500,520]];for(let i=0;i<opts.rectMax;i++){const p=rs[i];put("rect",opts.rectCap,145,75,p[0],p[1],"middle");}return a;
+ // دو میز VIP دقیقاً در محل ثابت نقشه مرجع باقی می‌مانند.
+ put("vip",10,150,90,315,390,"vip-fixed");put("vip",10,150,90,315,520,"vip-fixed");
+ return a;
+}
+function smartCandidatePositions(w,h,step,variant){
+ const out=[],f=SMART_FLOOR,pad=8,offset=(variant%4)*7;
+ for(let y=f.y+pad;y<=f.y+f.h-h-pad;y+=step){
+  const row=Math.round((y-f.y-pad)/step),stagger=row%2?step*.48:0;
+  for(let x=f.x+pad+stagger+offset;x<=f.x+f.w-w-pad;x+=step){
+   const q={x:Math.round(x),y:Math.round(y),w,h,rot:0};
+   const edge=Math.min(q.x-f.x,q.y-f.y,f.x+f.w-(q.x+w),f.y+f.h-(q.y+h));
+   q.edge=edge<24?"perimeter":"inner";q.edgeDistance=edge;
+   q.zone=(q.x+w/2<(f.x+f.w/2)?(q.y+h/2<(f.y+f.h/2)?"ul":"ll"):(q.y+h/2<(f.y+f.h/2)?"ur":"lr"));
+   out.push(q);
+  }
+ }
+ return out;
+}
+function smartSpecialScore(q,type,index,variant){
+ const stage=SMART_STAGE,cx=q.x+q.w/2,cy=q.y+q.h/2;
+ if(type==="donut"){
+  const top={x:stage.x+stage.w*.5,y:stage.y-95},bottom={x:stage.x+stage.w*.5,y:stage.y+stage.h+95};
+  const targets=index===0?(variant%2?[bottom,top]:[top,bottom]):(variant%2?[top,bottom]:[bottom,top]);
+  const d=Math.min(...targets.map(t=>Math.hypot(cx-t.x,cy-t.y)));
+  // میز دوناتی باید اطراف استیج جا بگیرد، نه جای میز گرد کنار دیوار را بی‌دلیل بگیرد.
+  return d+q.edgeDistance*.08;
+ }
+ const targets=index===0?[{x:565,y:365},{x:565,y:610}]:[{x:565,y:610},{x:565,y:365}];
+ return Math.min(...targets.map(t=>Math.hypot(cx-t.x,cy-t.y)))+q.edgeDistance*.12;
 }
 function smartLayoutScore(items,guest,variant){
- const cap=smartCapacity(items),gap=Math.abs(cap-guest),under=cap<guest?1:0,c={ul:0,ur:0,lr:0,ll:0,front:0};
- items.filter(x=>x.type==="round").forEach(x=>{c[x.zone]=(c[x.zone]||0)+1;});
- const symmetry=Math.abs(c.ul-c.ll)+Math.abs(c.ur-c.lr),perimeter=items.filter(x=>x.type==="round"&&["top","bottom","left","right"].includes(x.edge)).length;
- return gap*10000+under*1800+symmetry*55-perimeter*.25+variant*.001;
+ const cap=smartCapacity(items),gap=Math.abs(cap-guest),under=cap<guest?1:0;
+ const rounds=items.filter(x=>x.type==="round"),zones={ul:0,ur:0,ll:0,lr:0};
+ rounds.forEach(x=>{zones[x.zone]=(zones[x.zone]||0)+1;});
+ const symmetry=Math.abs(zones.ul-zones.ll)+Math.abs(zones.ur-zones.lr);
+ const perimeter=rounds.filter(x=>x.edge==="perimeter").length;
+ const inner=rounds.length-perimeter;
+ // ظرفیت و استفاده از میزهای انتخابی اولویت دارد؛ سپس نظم کلی، توازن و استفاده از پیرامون.
+ return gap*10000+under*1400+symmetry*85-inner*.15-perimeter*.8+variant*.01;
 }
-function smartSolve(guest,opts,variant){
- const base=smartBaseItems(opts);if(base.some((x,i)=>!smartCanPlace(x,base.slice(0,i))))return {valid:false,items:base,reason:"میزهای ثابت انتخاب‌شده با محدوده استیج یا یکدیگر تداخل دارند."};
- const fixedCap=smartCapacity(base),raw=opts.roundCap?Math.max(0,(guest-fixedCap)/opts.roundCap):0,maxRounds=opts.roundCap?Math.min(42,Math.max(0,Math.ceil(raw)+14)):0;
- const counts=opts.roundCap?Array.from({length:maxRounds+1},(_,i)=>i):[0],slots=smartSlotsByZone(Number(variant)||0);let best=null;
- for(const wanted of counts){const items=clone(base),placed=clone(base);let added=0;
-  for(const pos of slots){if(added>=wanted)break;const q={id:items.length+1,type:"round",chairs:opts.roundCap,w:82,h:82,x:pos.x,y:pos.y,rot:0,zone:pos.z,edge:pos.edge};if(!smartCanPlace(q,placed))continue;items.push(q);placed.push(q);added++;}
-  if(added!==wanted)continue;const score=smartLayoutScore(items,guest,Number(variant)||0);if(!best||score<best.score)best={valid:true,items,score,reason:"",roundCount:wanted};
+function smartSolve(guest,opts,variant=0){
+ const base=smartBaseItems(opts),seed=Number(variant)||0;
+ if(base.some((x,i)=>!smartCanPlace(x,base.slice(0,i))))return {valid:false,items:base,reason:"جایگاه ثابت VIP با نقشه سالن تداخل دارد."};
+ let placed=clone(base),id=placed.length+1;
+ // دوناتی‌ها و مستطیلی‌ها از میان نقاط هندسی ممکن انتخاب می‌شوند؛ مختصاتشان ثابت نیست.
+ for(let i=0;i<opts.donuts;i++){
+  const candidates=smartCandidatePositions(170,170,34,seed+i*3)
+   .filter(q=>smartCanPlace(q,placed))
+   .map(q=>({...q,score:smartSpecialScore(q,"donut",i,seed)}))
+   .sort((a,b)=>a.score-b.score);
+  const chosen=candidates[Math.min(candidates.length-1,Math.floor(seed/2)%Math.max(1,Math.min(5,candidates.length)))];
+  if(!chosen)return {valid:false,items:placed,reason:"برای تمام میزهای دوناتی جای بدون تداخل پیدا نشد."};
+  placed.push({id:id++,type:"donut",chairs:opts.donutCap,w:170,h:170,x:chosen.x,y:chosen.y,rot:0,zone:"stage-adjacent",edge:chosen.edge});
  }
- if(!best)return {valid:false,items:base,reason:"با ابعاد و محدوده‌های فعلی، چیدمان معتبر پیدا نشد."};
- best.capacity=smartCapacity(best.items);best.gap=Math.abs(best.capacity-guest);best.exact=best.gap===0;return best;
+ for(let i=0;i<opts.rectMax;i++){
+  const candidates=smartCandidatePositions(145,75,30,seed+i*2)
+   .filter(q=>smartCanPlace(q,placed))
+   .map(q=>({...q,score:smartSpecialScore(q,"rect",i,seed)}))
+   .sort((a,b)=>a.score-b.score);
+  const chosen=candidates[Math.min(candidates.length-1,Math.floor(seed/2)%Math.max(1,Math.min(7,candidates.length)))];
+  if(!chosen)return {valid:false,items:placed,reason:"برای تمام میزهای مستطیلی جای بدون تداخل پیدا نشد."};
+  placed.push({id:id++,type:"rect",chairs:opts.rectCap,w:145,h:75,x:chosen.x,y:chosen.y,rot:0,zone:"flexible",edge:chosen.edge});
+ }
+ // میزهای گرد در شبکه شطرنجی/شش‌ضلعیِ جابه‌جا شده بررسی می‌شوند؛ اولویت با دیوار و گوشه است.
+ const candidates=smartCandidatePositions(82,82,91,seed).map(q=>{
+  const corner=Math.min(q.x-SMART_FLOOR.x,SMART_FLOOR.x+SMART_FLOOR.w-q.x-q.w,q.y-SMART_FLOOR.y,SMART_FLOOR.y+SMART_FLOOR.h-q.y-q.h);
+  return {...q,rank:(q.edge==="perimeter"?0:115)+corner*.22+((Math.round(q.x/91)*13+Math.round(q.y/91)*7+seed*11)%17)};
+ }).sort((a,b)=>a.rank-b.rank);
+ const validPositions=[];for(const q of candidates){if(smartCanPlace(q,placed))validPositions.push(q);}
+ let best=null;const maxRounds=Math.min(34,validPositions.length);
+ for(let wanted=0;wanted<=maxRounds;wanted++){
+  const test=clone(placed),taken=[];
+  for(const q of validPositions){if(taken.length>=wanted)break;if(smartCanPlace(q,test)){const t={id:id+taken.length,type:"round",chairs:opts.roundCap,w:82,h:82,x:q.x,y:q.y,rot:0,zone:q.zone,edge:q.edge};test.push(t);taken.push(t);}}
+  if(taken.length!==wanted)continue;
+  const score=smartLayoutScore(test,guest,seed);
+  if(!best||score<best.score)best={valid:true,items:test,score,reason:"",roundCount:wanted};
+ }
+ if(!best)return {valid:false,items:placed,reason:"با رعایت فاصله‌ها و محدوده‌های ممنوع، جای معتبر کافی پیدا نشد."};
+ best.capacity=smartCapacity(best.items);best.gap=Math.abs(best.capacity-guest);best.exact=best.gap===0;
+ best.analysis={rounds:best.roundCount,perimeterRounds:best.items.filter(x=>x.type==="round"&&x.edge==="perimeter").length,donuts:opts.donuts,rectangles:opts.rectMax,capacity:best.capacity,guestGap:best.gap};
+ return best;
 }
 function smartMake(guest,rects,opts=smartOptions()){const result=smartSolve(guest,opts,0);return result.items||[];}
-function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
+function smartCompatible(a,opts){if(!Array.isArray(a)||a.filter(x=>x.type==="vip").length!==2)return false;const vip=a.filter(x=>x.type==="vip");if(vip.some((x,i)=>Math.abs(x.x-(i===0?315:315))>1||Math.abs(x.y-(i===0?390:520))>1))return false;if(a.filter(x=>x.type==="donut").length!==opts.donuts||a.some(x=>x.type==="donut"&&Number(x.chairs)!==opts.donutCap))return false;if(a.filter(x=>x.type==="rect").length!==opts.rectMax||a.some(x=>x.type==="rect"&&Number(x.chairs)!==opts.rectCap))return false;if(a.some(x=>x.type==="round"&&(!opts.roundCap||Number(x.chairs)!==opts.roundCap)))return false;return a.every((x,i)=>smartCanPlace(x,a.slice(0,i)));}
 function smartPreview(a){const g=$("smartPreview");g.innerHTML="";const ns="http://www.w3.org/2000/svg";const zones=[{x:305,y:180,w:400,h:195,label:"بالا چپ"},{x:710,y:180,w:255,h:195,label:"بالا راست"},{x:305,y:615,w:400,h:200,label:"پایین چپ"},{x:710,y:600,w:255,h:215,label:"پایین راست"},{x:470,y:285,w:245,h:95,label:"فضای مقابل ردیف‌ها"}];zones.forEach(z=>{const r=document.createElementNS(ns,"rect");r.setAttribute("x",z.x);r.setAttribute("y",z.y);r.setAttribute("width",z.w);r.setAttribute("height",z.h);r.setAttribute("rx",12);r.setAttribute("fill","#91a77a");r.setAttribute("fill-opacity",".055");r.setAttribute("stroke","#91a77a");r.setAttribute("stroke-opacity",".35");r.setAttribute("stroke-dasharray","5 7");g.appendChild(r);const t=document.createElementNS(ns,"text");t.setAttribute("x",z.x+z.w/2);t.setAttribute("y",z.y+17);t.setAttribute("text-anchor","middle");t.setAttribute("font-size","13");t.setAttribute("fill","#71845f");t.textContent=z.label;g.appendChild(t);});a.forEach(x=>{const e=document.createElementNS(ns,(x.type==="round"||x.type==="donut")?"circle":"rect");if(x.type==="round"||x.type==="donut"){e.setAttribute("cx",x.x+x.w/2);e.setAttribute("cy",x.y+x.h/2);e.setAttribute("r",Math.min(x.w,x.h)/2-5);}else{e.setAttribute("x",x.x+4);e.setAttribute("y",x.y+4);e.setAttribute("width",x.w-8);e.setAttribute("height",x.h-8);e.setAttribute("rx",10);}e.setAttribute("class","smart-preview-shape");g.appendChild(e);});smartPreviewItems=clone(a);$("smartPreviewActions").style.display="block";}
-function smartRenderPlans(candidates,guest){smartPlans=candidates.slice(0,12);const host=$("smartSuggestions");host.innerHTML="";smartPlans.forEach((p,i)=>{const a=p.items,ct=t=>a.filter(x=>x.type===t).length,d=document.createElement("div");d.className="smart-card";const cap=smartCapacity(a),gap=Math.abs(cap-guest);d.innerHTML="<strong>"+(i+1)+". "+p.title+"</strong><p>"+cap+" نفر ظرفیت · "+ct("round")+" گرد · "+ct("donut")+" دوناتی · "+ct("rect")+" مستطیلی · "+ct("vip")+" VIP<br>اختلاف ظرفیت: "+gap+" نفر · چیدمان هندسی بررسی‌شده</p><button data-smart=\""+i+"\">پیش‌نمایش روی نقشه</button>";host.appendChild(d);});host.querySelectorAll("[data-smart]").forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));}
-function smartShow(){const n=Math.max(1,Number($("smartGuests").value)||1),opts=smartOptions();if(!opts.roundCap&&!opts.donuts&&!opts.rectMax){$("smartStatus").textContent="حداقل یک نوع میز را انتخاب کن.";return;}const candidates=[];for(let v=0;v<16;v++){const r=smartSolve(n,opts,v);if(r.valid)candidates.push({title:(r.exact?"ظرفیت دقیق":"ظرفیت نزدیک")+" · آرایش "+(v+1),items:r.items,score:r.score,sourceRank:0});}let learned=[];try{learned=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||"[]");}catch(e){}learned.forEach(e=>{if(smartCompatible(e.items,opts))candidates.push({title:"الگوی تأییدشده قبلی",items:clone(e.items),score:Math.abs(smartCapacity(e.items)-n)*10000,sourceRank:1});});readEvents().forEach(e=>{const a=clone(e.items||[]);if(smartCompatible(a,opts))candidates.push({title:"چیدمان ذخیره‌شده: "+e.name,items:a,score:Math.abs(smartCapacity(a)-n)*10000,sourceRank:2});});candidates.sort((a,b)=>a.score-b.score||(a.sourceRank||0)-(b.sourceRank||0));const unique=[],seen=new Set();candidates.forEach(p=>{const key=p.items.map(x=>[x.type,x.chairs,Math.round(x.x),Math.round(x.y)].join(":")).sort().join("|");if(!seen.has(key)){seen.add(key);unique.push(p);}});smartRenderPlans(unique,n);if(unique.length){const gap=Math.abs(smartCapacity(unique[0].items)-n);$("smartStatus").textContent=gap===0?"ظرفیت دقیقاً برابر تعداد مهمان‌هاست؛ تمام میزهای انتخابی استفاده شده‌اند و تداخل‌های هندسی بررسی شده‌اند.":"تمام میزهای انتخابی حفظ شده‌اند؛ نزدیک‌ترین ظرفیت قابل اجرا پیشنهاد شده است. اختلاف: "+gap+" نفر.";}else{$("smartStatus").textContent="برای این ترکیب، چیدمان هندسی معتبر پیدا نشد. ممکن است ظرفیت میزهای انتخابی یا فضای واقعی سالن محدودیت ایجاد کرده باشد؛ هیچ میز اجباری حذف نشده است.";}}
+function smartRenderPlans(candidates,guest){smartPlans=candidates.slice(0,12);const host=$("smartSuggestions");host.innerHTML="";smartPlans.forEach((p,i)=>{const a=p.items,ct=t=>a.filter(x=>x.type===t).length,d=document.createElement("div");d.className="smart-card";const cap=smartCapacity(a),gap=Math.abs(cap-guest);d.innerHTML="<strong>"+(i+1)+". "+p.title+"</strong><p>"+cap+" نفر ظرفیت · "+ct("round")+" گرد · "+ct("donut")+" دوناتی · "+ct("rect")+" مستطیلی · "+ct("vip")+" VIP<br>اختلاف ظرفیت: "+gap+" نفر · میز گرد دیواری: "+a.filter(x=>x.type==="round"&&x.edge==="perimeter").length+" · چیدمان تحلیل‌شده</p><button data-smart=\""+i+"\">پیش‌نمایش روی نقشه</button>";host.appendChild(d);});host.querySelectorAll("[data-smart]").forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));}
+function smartShow(){
+ const n=Math.max(1,Number($("smartGuests").value)||1),opts=smartOptions();
+ if(!opts.roundCap&&!opts.donuts&&!opts.rectMax){$("smartStatus").textContent="حداقل یک نوع میز را انتخاب کن.";return;}
+ const candidates=[];
+ for(let v=0;v<32;v++){
+  const r=smartSolve(n,opts,v);
+  if(r.valid)candidates.push({title:(r.exact?"ظرفیت دقیق":"نزدیک‌ترین ظرفیت")+" · تحلیل "+(v+1),items:r.items,score:r.score,analysis:r.analysis,sourceRank:0});
+ }
+ let learned=[];try{learned=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||"[]");}catch(e){}
+ learned.forEach(e=>{if(smartCompatible(e.items,opts))candidates.push({title:"الگوی تأییدشده قبلی",items:clone(e.items),score:Math.abs(smartCapacity(e.items)-n)*10000,sourceRank:1});});
+ readEvents().forEach(e=>{const a=clone(e.items||[]);if(smartCompatible(a,opts))candidates.push({title:"چیدمان ذخیره‌شده: "+e.name,items:a,score:Math.abs(smartCapacity(a)-n)*10000,sourceRank:2});});
+ candidates.sort((a,b)=>a.score-b.score||(a.sourceRank||0)-(b.sourceRank||0));
+ const unique=[],seen=new Set();candidates.forEach(p=>{const key=p.items.map(x=>[x.type,x.chairs,Math.round(x.x),Math.round(x.y)].join(":")).sort().join("|");if(!seen.has(key)){seen.add(key);unique.push(p);}});
+ smartRenderPlans(unique,n);
+ if(unique.length){
+  const best=unique[0],gap=Math.abs(smartCapacity(best.items)-n),rounds=best.items.filter(x=>x.type==="round"),edge=rounds.filter(x=>x.edge==="perimeter").length;
+  $("smartStatus").textContent="تحلیل "+unique.length+" چیدمان معتبر انجام شد. VIP ثابت: ۲؛ دوناتی: "+opts.donuts+"؛ مستطیلی: "+opts.rectMax+"؛ میز گرد کنار دیوار: "+edge+"؛ ظرفیت بهترین پیشنهاد: "+smartCapacity(best.items)+" نفر؛ اختلاف: "+gap+" نفر.";
+ }else{$("smartStatus").textContent="برای این ترکیب، جای معتبر بدون تداخل پیدا نشد؛ میزهای اجباری حذف نشده‌اند.";}
+}
 $("smartGenerate").onclick=smartShow;
-$("smartLibrary").onclick=()=>{const opts=smartOptions(),target=Math.max(120,Number($("smartGuests").value)||120),plans=[];for(let n=120;n<=280;n+=10)for(let v=0;v<16;v++){const r=smartSolve(n,opts,v);if(r.valid)plans.push({title:"الگوی "+n+" نفره · آرایش "+(v+1),items:r.items,score:Math.abs(r.capacity-target)*10000+(r.capacity<target?1800:0)+v*.001});}plans.sort((a,b)=>a.score-b.score);smartRenderPlans(plans,target);$("smartStatus").textContent=plans.length?"الگوهای قابل اجرا با توجه به ناحیه‌های سالن و انتخاب میزها مرتب شدند.":"برای این انتخاب میزها، الگوی هندسی معتبر در بازه ۱۲۰ تا ۲۸۰ نفر پیدا نشد.";};
+$("smartLibrary").onclick=()=>{const opts=smartOptions(),target=Math.max(120,Number($("smartGuests").value)||120),plans=[];for(let n=120;n<=280;n+=10)for(let v=0;v<32;v++){const r=smartSolve(n,opts,v);if(r.valid)plans.push({title:"الگوی "+n+" نفره · آرایش "+(v+1),items:r.items,score:Math.abs(r.capacity-target)*10000+(r.capacity<target?1800:0)+v*.001});}plans.sort((a,b)=>a.score-b.score);smartRenderPlans(plans,target);$("smartStatus").textContent=plans.length?"الگوهای قابل اجرا با توجه به ناحیه‌های سالن و انتخاب میزها مرتب شدند.":"برای این انتخاب میزها، الگوی هندسی معتبر در بازه ۱۲۰ تا ۲۸۰ نفر پیدا نشد.";};
 $("smartApply").onclick=()=>{if(!smartPreviewItems)return;if(!smartCompatible(smartPreviewItems,smartOptions())){$("smartStatus").textContent="این پیش‌نمایش با انتخاب‌های فعلی یا محدوده‌های سالن سازگار نیست؛ دوباره پیشنهاد بگیر.";return;}smartPreviousItems=clone(items);items=clone(smartPreviewItems);nextId=Math.max(0,...items.map(x=>Number(x.id)||0))+1;selected=null;smartPreviewItems=null;$("smartPreview").innerHTML="";$("smartPreviewActions").style.display="none";$("smartUndo").style.display="block";render();updatePanel();try{const history=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||"[]");history.push({guests:Number($("smartGuests").value)||smartCapacity(items),items:clone(items),at:Date.now()});localStorage.setItem(SMART_LEARN_KEY,JSON.stringify(history.slice(-50)));}catch(e){}$("smartStatus").textContent="چیدمان تأیید و اعمال شد؛ الگوی آن برای پیشنهادهای بعدی ذخیره شد.";};
 $("smartUndo").onclick=()=>{if(!smartPreviousItems)return;items=clone(smartPreviousItems);smartPreviousItems=null;$("smartUndo").style.display="none";selected=null;render();updatePanel();$("smartStatus").textContent="چیدمان قبلی بازگردانده شد.";};
 $("smartCancel").onclick=()=>{smartPreviewItems=null;$("smartPreview").innerHTML="";$("smartPreviewActions").style.display="none";$("smartStatus").textContent="پیش‌نمایش لغو شد.";};
