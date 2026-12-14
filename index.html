@@ -201,8 +201,9 @@ input:focus,select:focus{outline:2px solid #9aab87;outline-offset:1px}
   <section class="group smart-assistant"><h2>✦ دستیار هوشمند چیدمان</h2><div class="field"><label>تعداد مهمان‌ها</label><input id="smartGuests" type="number" min="1" max="500" value="190"></div>
 <div class="smart-table-options"><strong>انتخاب نوع میزها</strong>
 <div class="smart-choice"><label for="smartRound">میز گرد</label><select id="smartRound"><option value="10" selected>استفاده شود · ۱۰ نفره</option><option value="9">استفاده شود · ۹ نفره</option><option value="0">استفاده نشود</option></select></div>
-<div class="smart-choice"><label for="smartDonut">میز دوناتی</label><select id="smartDonut"><option value="20" selected>۲ عدد · هرکدام ۲۰ نفره</option><option value="19">۲ عدد · هرکدام 19 نفره</option><option value="18">۲ عدد · هرکدام 18 نفره</option><option value="17">۲ عدد · هرکدام 17 نفره</option><option value="16">۲ عدد · هرکدام 16 نفره</option><option value="15">۲ عدد · هرکدام 15 نفره</option><option value="14">۲ عدد · هرکدام 14 نفره</option><option value="13">۲ عدد · هرکدام 13 نفره</option><option value="12">۲ عدد · هرکدام 12 نفره</option><option value="11">۲ عدد · هرکدام 11 نفره</option><option value="10">۲ عدد · هرکدام 10 نفره</option><option value="0">استفاده نشود</option></select></div>
-<div class="smart-choice"><label for="smartRect">میز مستطیلی</label><select id="smartRect"><option value="0" selected>استفاده نشود</option><option value="1">۱ عدد</option><option value="2">۲ عدد</option></select></div>
+<div class="smart-choice"><label for="smartDonutCount">تعداد میز دوناتی</label><select id="smartDonutCount"><option value="0">استفاده نشود</option><option value="1">۱ عدد</option><option value="2" selected>۲ عدد</option></select></div>
+<div class="smart-choice"><label for="smartDonutCap">ظرفیت میز دوناتی</label><select id="smartDonutCap"><option value="20" selected>20 نفره</option><option value="19" >19 نفره</option><option value="18" >18 نفره</option><option value="17" >17 نفره</option><option value="16" >16 نفره</option><option value="15" >15 نفره</option><option value="14" >14 نفره</option><option value="13" >13 نفره</option><option value="12" >12 نفره</option><option value="11" >11 نفره</option><option value="10" >10 نفره</option></select></div>
+<div class="smart-choice"><label for="smartRect">تعداد میز مستطیلی</label><select id="smartRect"><option value="0" selected>استفاده نشود</option><option value="1">۱ عدد</option><option value="2">۲ عدد</option></select></div>
 <div class="smart-choice"><label for="smartRectCap">ظرفیت میز مستطیلی</label><select id="smartRectCap"><option value="15" >15 نفره</option><option value="14" >14 نفره</option><option value="13" >13 نفره</option><option value="12" selected>12 نفره</option><option value="11" >11 نفره</option><option value="10" >10 نفره</option><option value="9" >9 نفره</option><option value="8" >8 نفره</option></select></div>
 <div class="smart-choice"><label>میز VIP</label><div class="smart-fixed">۲ عدد ثابت و اجباری</div></div>
 <small>برای هر نوع میز، استفاده یا ظرفیت دلخواه را انتخاب کن. دو میز VIP همیشه در چیدمان باقی می‌مانند.</small></div><button class="primary" id="smartGenerate" style="width:100%">پیشنهاد چیدمان</button><button id="smartLibrary" style="width:100%;margin-top:6px">کتابخانه الگوهای ۱۲۰ تا ۲۸۰ نفر</button><p id="smartStatus" class="empty-note">تعداد مهمان را وارد کن.</p><div id="smartSuggestions"></div><div id="smartPreviewActions" style="display:none"><button class="primary" id="smartApply" style="width:100%">تأیید و اعمال چیدمان</button><button id="smartCancel" style="width:100%;margin-top:5px">لغو پیش‌نمایش</button><button id="smartUndo" style="width:100%;margin-top:5px;display:none">بازگشت به چیدمان قبلی</button></div></section>
@@ -535,42 +536,49 @@ if(!readEvents().length){
 let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
 const SMART_LEARN_KEY="sefid_smart_choices_v1";
 function smartOptions(){
- const round=Number($('smartRound').value),donutCap=Number($('smartDonut').value),rectMax=Number($('smartRect').value),rectCap=Number($('smartRectCap').value);
- return {roundCap:round,donuts:donutCap?2:0,donutCap,rectMax,rectCap,vip:true};
+ const round=Number($('smartRound').value),donuts=Number($('smartDonutCount').value),donutCap=Number($('smartDonutCap').value),rectMax=Number($('smartRect').value),rectCap=Number($('smartRectCap').value);
+ return {roundCap:round,donuts,donutCap,rectMax,rectCap,vip:true};
 }
 function smartMake(guest,rects,opts=smartOptions()){
  const a=[];
  function put(type,cap,w,h,x,y){a.push({id:a.length+1,type,chairs:cap,w,h,x,y,rot:0});}
  put('vip',10,150,90,315,390);put('vip',10,150,90,315,520);
- const donutCount=opts.donuts?2:0;
- if(donutCount){put('donut',opts.donutCap,170,170,390,175);put('donut',opts.donutCap,170,170,390,655);}
- const rectCount=Math.min(opts.rectMax,Math.max(0,rects));
- for(let i=0;i<rectCount;i++)put('rect',opts.rectCap,145,75,555,i===0?365:545);
- const roundCap=opts.roundCap;
- const fixedCapacity=20+donutCount*opts.donutCap+rectCount*opts.rectCap;
- const rounds=roundCap?Math.ceil(Math.max(0,guest-fixedCapacity)/roundCap):0;
- const xs=[345,445,545,645,800,900],ys=[220,310,420,580,690,780];
- const blocked=[{x:230,y:405,w:72,h:135},{x:730,y:385,w:240,h:205}];
- function overlap(q,o){return q.x<o.x+o.w+15&&q.x+q.w+15>o.x&&q.y<o.y+o.h+15&&q.y+q.h+15>o.y;}
- for(let n=0;n<rounds;n++){
-  let chosen=null;
-  for(let yi=0;yi<ys.length&&!chosen;yi++)for(let xi=0;xi<xs.length&&!chosen;xi++){
-   const x=xs[xi],y=ys[yi],q={id:a.length+1,type:'round',chairs:roundCap,w:82,h:82,x:x-41,y:y-41,rot:0};
-   if(q.x<238||q.y<183||q.x+82>962||q.y+82>817)continue;
-   if(blocked.some(o=>overlap(q,o))||a.some(o=>overlap(q,o)))continue;
-   chosen=q;
-  }
-  if(chosen)a.push(chosen);
+ for(let i=0;i<opts.donuts;i++){
+  const spots=[[390,175],[390,655]];
+  const p=spots[i];put('donut',opts.donutCap,170,170,p[0],p[1]);
+ }
+ const rectSpots=[[555,365],[555,545]];
+ for(let i=0;i<opts.rectMax;i++){const p=rectSpots[i];put('rect',opts.rectCap,145,75,p[0],p[1]);}
+ const fixedCapacity=20+opts.donuts*opts.donutCap+opts.rectMax*opts.rectCap;
+ let roundCount=0;
+ if(opts.roundCap){
+  const ideal=(guest-fixedCapacity)/opts.roundCap;
+  const counts=[Math.max(0,Math.floor(ideal)),Math.max(0,Math.ceil(ideal))];
+  roundCount=counts.sort((x,y)=>Math.abs(fixedCapacity+x*opts.roundCap-guest)-Math.abs(fixedCapacity+y*opts.roundCap-guest))[0];
+ }
+ const candidates=[];
+ for(let y=190;y<=760;y+=95)for(let x=245;x<=910;x+=95)candidates.push({x,y});
+ const corners=[[245,190],[910,190],[245,760],[910,760]];
+ candidates.sort((p,q)=>{
+  const score=v=>Math.min(...corners.map(c=>Math.hypot(v.x-c[0],v.y-c[1])))+Math.min(v.x-245,910-v.x,v.y-190,760-v.y)*.18;
+  return score(p)-score(q);
+ });
+ function overlap(q,o){const pad=12;return q.x<o.x+o.w+pad&&q.x+q.w+pad>o.x&&q.y<o.y+o.h+pad&&q.y+q.h+pad>o.y;}
+ for(const p of candidates){
+  if(a.filter(x=>x.type==='round').length>=roundCount)break;
+  const q={id:a.length+1,type:'round',chairs:opts.roundCap,w:82,h:82,x:p.x,y:p.y,rot:0};
+  if(q.x<238||q.y<183||q.x+q.w>962||q.y+q.h>817)continue;
+  if(a.some(o=>overlap(q,o)))continue;
+  a.push(q);
  }
  return a;
 }
 function smartCompatible(items,opts){
  const a=items||[];
  if(a.filter(x=>x.type==='vip').length!==2)return false;
- if(!opts.donuts&&a.some(x=>x.type==='donut'))return false;
- if(a.filter(x=>x.type==='donut').length>opts.donuts)return false;
+ if(a.filter(x=>x.type==='donut').length!==opts.donuts)return false;
  if(a.some(x=>x.type==='donut'&&Number(x.chairs)!==opts.donutCap))return false;
- if(a.filter(x=>x.type==='rect').length>opts.rectMax)return false;
+ if(a.filter(x=>x.type==='rect').length!==opts.rectMax)return false;
  if(a.some(x=>x.type==='rect'&&Number(x.chairs)!==opts.rectCap))return false;
  if(!opts.roundCap&&a.some(x=>x.type==='round'))return false;
  if(opts.roundCap&&a.some(x=>x.type==='round'&&Number(x.chairs)!==opts.roundCap))return false;
@@ -587,33 +595,34 @@ function smartPreview(a){
 }
 function smartShow(){
  const n=Math.max(1,Number($('smartGuests').value)||1),opts=smartOptions();
- if(!opts.roundCap&&!opts.donuts&&!opts.rectMax){$('smartStatus').textContent='حداقل یک نوع میز غیر از VIP را برای چیدمان انتخاب کن.';return;}
+ if(!opts.roundCap&&!opts.donuts&&!opts.rectMax){$('smartStatus').textContent='حداقل یک نوع میز را انتخاب کن.';return;}
  let learned=[];try{learned=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||'[]');}catch(e){}
  const candidates=[];
- learned.filter(e=>smartCompatible(e.items,opts)).forEach(e=>candidates.push({title:'الگوی انتخاب‌شده قبلی',items:clone(e.items||[]),sourceRank:0}));
- readEvents().forEach(e=>{const a=clone(e.items||[]);if(smartCompatible(a,opts))candidates.push({title:'ذخیره قبلی: '+e.name,items:a,sourceRank:1});});
- const rectVariants=opts.rectMax===0?[0]:opts.rectMax===1?[0,1]:[0,1,2];
- rectVariants.forEach((r)=>candidates.push({title:r===0?'چیدمان با میزهای گرد و دوناتی':r===1?'چیدمان با یک میز مستطیلی':'چیدمان با دو میز مستطیلی',items:smartMake(n,r,opts),sourceRank:2}));
+ const generated=smartMake(n,opts.rectMax,opts);
+ candidates.push({title:'چیدمان بهینه با بیشترین نزدیکی به ظرفیت مهمان‌ها',items:generated,sourceRank:0});
+ learned.filter(e=>smartCompatible(e.items,opts)).forEach(e=>candidates.push({title:'الگوی انتخاب‌شده قبلی',items:clone(e.items||[]),sourceRank:1}));
+ readEvents().forEach(e=>{const a=clone(e.items||[]);if(smartCompatible(a,opts))candidates.push({title:'ذخیره قبلی: '+e.name,items:a,sourceRank:2});});
  candidates.sort((a,b)=>{
   const da=Math.abs(smartCap(a.items)-n),db=Math.abs(smartCap(b.items)-n);
-  return da-db||(a.sourceRank-b.sourceRank)||(smartCap(a.items)-smartCap(b.items));
+  return da-db||(a.sourceRank-b.sourceRank);
  });
  smartPlans=candidates.slice(0,8);
  const host=$('smartSuggestions');host.innerHTML='';
  smartPlans.forEach((p,i)=>{const d=document.createElement('div');d.className='smart-card';const a=p.items,ct=t=>a.filter(x=>x.type===t).length;
  d.innerHTML='<strong>'+(i+1)+'. '+p.title+'</strong><p>'+smartCap(a)+' نفر ظرفیت · '+ct('round')+' گرد · '+ct('donut')+' دوناتی · '+ct('rect')+' مستطیلی · '+ct('vip')+' VIP<br>اختلاف ظرفیت: '+Math.abs(smartCap(a)-n)+' نفر '+(smartCap(a)>=n?'بیشتر':'کمتر')+'</p><button data-smart="'+i+'">پیش‌نمایش روی نقشه</button>';host.appendChild(d);});
  host.querySelectorAll('[data-smart]').forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));
- $('smartStatus').textContent=smartPlans.length?'پیشنهادها از کمترین اختلاف ظرفیت به بیشترین مرتب شده‌اند.':'با این انتخاب‌ها الگویی پیدا نشد؛ نوع میزها را تغییر بده.';
+ const best=smartPlans[0],gap=best?Math.abs(smartCap(best.items)-n):0;
+ $('smartStatus').textContent=best?(gap===0?'ظرفیت دقیقاً برابر مهمان‌هاست؛ همه میزهای انتخابی در چیدمان استفاده شده‌اند.':'همه میزهای انتخابی استفاده شده‌اند؛ نزدیک‌ترین ظرفیت ممکن پیشنهاد شده است.'):'با این انتخاب‌ها الگویی پیدا نشد.';
 }
 $('smartGenerate').onclick=smartShow;
 $('smartLibrary').onclick=()=>{
  const opts=smartOptions(),target=Math.max(120,Number($('smartGuests').value)||120);
- smartPlans=[];for(let n=120;n<=280;n+=10)smartPlans.push({title:'الگوی '+n+' نفره',items:smartMake(n,0,opts)});
+ smartPlans=[];for(let n=120;n<=280;n+=10)smartPlans.push({title:'الگوی '+n+' نفره',items:smartMake(n,opts.rectMax,opts)});
  smartPlans.sort((a,b)=>Math.abs(smartCap(a.items)-target)-Math.abs(smartCap(b.items)-target));
  const host=$('smartSuggestions');host.innerHTML='';
  smartPlans.forEach((p,i)=>{const d=document.createElement('div');d.className='smart-card';d.innerHTML='<strong>'+(i+1)+'. '+p.title+'</strong><p>ظرفیت '+smartCap(p.items)+' نفر · اختلاف با مهمان‌ها: '+Math.abs(smartCap(p.items)-target)+' نفر</p><button data-smart="'+i+'">پیش‌نمایش</button>';host.appendChild(d);});
  host.querySelectorAll('[data-smart]').forEach(b=>b.onclick=()=>smartPreview(smartPlans[Number(b.dataset.smart)].items));
- $('smartStatus').textContent='۱۷ الگوی مستقل بر اساس کمترین اختلاف با تعداد مهمان‌ها مرتب شدند.';
+ $('smartStatus').textContent='الگوها با حفظ تعداد میزهای انتخاب‌شده و کمترین اختلاف ظرفیت مرتب شدند.';
 };
 $('smartApply').onclick=()=>{if(!smartPreviewItems)return;smartPreviousItems=clone(items);items=clone(smartPreviewItems);nextId=Math.max(0,...items.map(x=>Number(x.id)||0))+1;selected=null;smartPreviewItems=null;$('smartPreview').innerHTML='';$('smartPreviewActions').style.display='none';$('smartUndo').style.display='block';render();updatePanel();try{const history=JSON.parse(localStorage.getItem(SMART_LEARN_KEY)||'[]');history.push({guests:Number($('smartGuests').value)||smartCap(items),items:clone(items),at:Date.now()});localStorage.setItem(SMART_LEARN_KEY,JSON.stringify(history.slice(-50)));}catch(e){}$('smartStatus').textContent='چیدمان اعمال شد؛ انتخابت برای پیشنهادهای بعدی یاد گرفته می‌شود و ذخیره‌های قبلی دست‌نخورده‌اند.';};
 $('smartUndo').onclick=()=>{if(!smartPreviousItems)return;items=clone(smartPreviousItems);smartPreviousItems=null;$('smartUndo').style.display='none';selected=null;render();updatePanel();$('smartStatus').textContent='چیدمان قبلی بازگردانده شد.';};
