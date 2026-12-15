@@ -30,4 +30,4 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q app
       - name: Run solver tests
-        run: pytest -q
+        run: PYTHONPATH=. pytest -q
