@@ -613,16 +613,78 @@ function smartSpecialScore(q,type,index,variant){
  const targets=index===0?[{x:565,y:365},{x:565,y:610}]:[{x:565,y:610},{x:565,y:365}];
  return Math.min(...targets.map(t=>Math.hypot(cx-t.x,cy-t.y)))+q.edgeDistance*.12;
 }
+function smartRandom(seed){
+ let x=(Number(seed)||1)>>>0;
+ return function(){x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+}
 function smartLayoutScore(items,guest,variant){
  const cap=smartCapacity(items),gap=Math.abs(cap-guest),under=cap<guest?1:0;
  const rounds=items.filter(x=>x.type==="round"),zones={ul:0,ur:0,ll:0,lr:0};
  rounds.forEach(x=>{zones[x.zone]=(zones[x.zone]||0)+1;});
- const symmetry=Math.abs(zones.ul-zones.ll)+Math.abs(zones.ur-zones.lr);
- const perimeter=rounds.filter(x=>x.edge==="perimeter").length;
- const inner=rounds.length-perimeter;
+ const verticalBalance=Math.abs((zones.ul+zones.ur)-(zones.ll+zones.lr));
+ const leftRightBalance=Math.abs((zones.ul+zones.ll)-(zones.ur+zones.lr));
+ const mirrorBalance=Math.abs(zones.ul-zones.ll)+Math.abs(zones.ur-zones.lr);
+ const perimeter=rounds.filter(x=>x.edge==="perimeter").length,inner=rounds.length-perimeter;
+ let spacingPenalty=0,nearPairs=0;
+ for(let i=0;i<rounds.length;i++)for(let j=i+1;j<rounds.length;j++){
+  const a=rounds[i],b=rounds[j],d=Math.hypot((a.x+a.w/2)-(b.x+b.w/2),(a.y+a.h/2)-(b.y+b.h/2));
+  if(d<91)spacingPenalty+=(91-d)*2;
+  if(d>180)nearPairs++;
+ }
+ const rows=new Map();
+ rounds.forEach(x=>{const k=Math.round(x.y/84);rows.set(k,(rows.get(k)||0)+1);});
+ const rowCounts=[...rows.values()],rowVariance=rowCounts.length?rowCounts.reduce((v,n)=>v+Math.pow(n-rounds.length/rowCounts.length,2),0):0;
  const specials=items.filter(x=>x.type==="donut"||x.type==="rect");
- const specialBalance=Math.abs(specials.filter(x=>/upper/.test(x.zone)).length-specials.filter(x=>/lower/.test(x.zone)).length);
- return gap*10000+under*1400+symmetry*85+specialBalance*18-inner*.15-perimeter*.8+variant*.01;
+ const specialY=specials.map(x=>x.y+x.h/2),specialBalance=Math.abs(specialY.filter(y=>y<500).length-specialY.filter(y=>y>=500).length);
+ return gap*100000+under*1800+mirrorBalance*110+verticalBalance*45+leftRightBalance*28+specialBalance*30+spacingPenalty+rowVariance*2+inner*.45-perimeter*1.1+nearPairs*.03+(variant%997)*.0001;
+}
+function smartSolve(guest,opts,variant=0){
+ const base=smartBaseItems(opts),seed=(Number(variant)||0)+1;
+ if(base.some((x,i)=>!smartCanPlace(x,base.slice(0,i))))return {valid:false,items:base,reason:"جایگاه ثابت VIP با نقشه سالن تداخل دارد."};
+ let placed=clone(base),id=placed.length+1;
+ const donutSlots=smartChooseSpecial("donut",opts.donuts,placed,seed);
+ if(opts.donuts&&!donutSlots)return {valid:false,items:placed,reason:"برای تعداد دوناتی انتخاب‌شده، جایگاه اختصاصی بدون تداخل پیدا نشد."};
+ (donutSlots||[]).forEach(q=>placed.push({id:id++,type:"donut",chairs:opts.donutCap,w:q.w,h:q.h,x:q.x,y:q.y,rot:0,zone:q.zone,edge:"special",slotIndex:q.slotIndex}));
+ const rectSlots=smartChooseSpecial("rect",opts.rectMax,placed,seed>>1);
+ if(opts.rectMax&&!rectSlots)return {valid:false,items:placed,reason:"جایگاه‌های اختصاصی مستطیلی با انتخاب دوناتی‌ها تداخل دارند."};
+ (rectSlots||[]).forEach(q=>placed.push({id:id++,type:"rect",chairs:opts.rectCap,w:q.w,h:q.h,x:q.x,y:q.y,rot:0,zone:q.zone,edge:"special",slotIndex:q.slotIndex}));
+ const candidates=smartCandidatePositions(78,78,84,seed).map(q=>{
+  const f=SMART_FLOOR,dist=Math.min(q.x-f.x,q.y-f.y,f.x+f.w-q.x-q.w,f.y+f.h-q.y-q.h);
+  const corner=(q.x<f.x+180||q.x+q.w>f.x+f.w-180)&&(q.y<f.y+180||q.y+q.h>f.y+f.h-180);
+  return {...q,edge:dist<25?"perimeter":"inner",edgeDistance:dist,rank:(dist<25?-180:0)+(corner?-42:0)+dist*.28+((Math.round(q.x/91)*13+Math.round(q.y/91)*7+seed*11)%19)};
+ }).sort((a,b)=>a.rank-b.rank);
+ let best=null;
+ const maxRounds=opts.roundCap?Math.min(34,candidates.length):0;
+ for(let wanted=0;wanted<=maxRounds;wanted++){
+  for(let attempt=0;attempt<3;attempt++){
+   const rng=smartRandom(seed*7919+wanted*104729+attempt*1543);
+   const pool=candidates.map(q=>({...q,jitter:rng()*42})).sort((a,b)=>(a.rank+a.jitter)-(b.rank+b.jitter));
+   const test=clone(placed),taken=[];
+   while(taken.length<wanted){
+    let chosen=-1,chosenCost=Infinity;
+    for(let i=0;i<pool.length;i++){
+     const q=pool[i];if(!smartCanPlace(q,test))continue;
+     const counts={ul:0,ur:0,ll:0,lr:0};
+     taken.forEach(t=>counts[t.zone]=(counts[t.zone]||0)+1);
+     const top=taken.filter(t=>t.y<500).length,bottom=taken.length-top;
+     const left=taken.filter(t=>t.x<600).length,right=taken.length-left;
+     const vertical=(q.zone==="ul"||q.zone==="ur")?1:0;
+     const cost=q.rank+(counts[q.zone]||0)*13+(vertical?top:bottom)*2.5+(q.x<600?left:right)*1.8+rng()*8;
+     if(cost<chosenCost){chosenCost=cost;chosen=i;}
+    }
+    if(chosen<0)break;
+    const q=pool.splice(chosen,1)[0],t={id:id+taken.length,type:"round",chairs:opts.roundCap,w:78,h:78,x:q.x,y:q.y,rot:0,zone:q.zone,edge:q.edge};
+    test.push(t);taken.push(t);
+   }
+   if(taken.length!==wanted)continue;
+   const score=smartLayoutScore(test,guest,seed+wanted*7+attempt);
+   if(!best||score<best.score)best={valid:true,items:test,score,reason:"",roundCount:wanted};
+  }
+ }
+ if(!best)return {valid:false,items:placed,reason:"با رعایت فاصله‌ها و محدوده‌های ممنوع، جای معتبر کافی پیدا نشد."};
+ best.capacity=smartCapacity(best.items);best.gap=Math.abs(best.capacity-guest);best.exact=best.gap===0;
+ best.analysis={rounds:best.roundCount,perimeterRounds:best.items.filter(x=>x.type==="round"&&x.edge==="perimeter").length,donuts:opts.donuts,rectangles:opts.rectMax,capacity:best.capacity,guestGap:best.gap,geometry:"AABB collision + clearance",search:"multi-start randomized constraint search"};
+ return best;
 }
 function smartSpecialSlots(type){
  // جایگاه‌های موقت بر اساس توضیح نقاشی: دوناتی‌ها در دو موقعیت بالا و دو موقعیت پایین؛
