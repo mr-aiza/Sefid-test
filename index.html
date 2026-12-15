@@ -553,7 +553,7 @@ if(!readEvents().length){
 
 let smartPlans=[],smartPreviewItems=null,smartPreviousItems=null;
 const SMART_LEARN_KEY="sefid_smart_choices_v1";
-const SMART_FLOOR={x:230,y:175,w:740,h:650},SMART_STAGE={x:790,y:410,w:180,h:155},SMART_BRIDAL={x:230,y:405,w:72,h:135},SMART_CLEARANCE=3;
+const SMART_FLOOR={x:230,y:175,w:740,h:650},SMART_STAGE={x:757,y:396,w:215,h:191},SMART_BRIDAL={x:230,y:428,w:68,h:117},SMART_ENTRY_LANE={x:503,y:775,w:156,h:50},SMART_CLEARANCE=3,SMART_SEAT_CLEARANCE=9;
 const SMART_ZONES=[
  {id:"ul",name:"بالا سمت چپ",slots:[[315,190],[415,190],[515,190]]},
  {id:"ur",name:"بالا سمت راست",slots:[[715,190],[815,190]]},
@@ -564,7 +564,8 @@ const SMART_ZONES=[
 function smartCapacity(a){return a.reduce((v,x)=>v+(Number(x.chairs)||0),0);}
 function smartBounds(it){const w=Number(it.w)||82,h=Number(it.h)||82,rad=(Number(it.rot)||0)*Math.PI/180;return {x:Number(it.x)||0,y:Number(it.y)||0,w:Math.abs(w*Math.cos(rad))+Math.abs(h*Math.sin(rad)),h:Math.abs(w*Math.sin(rad))+Math.abs(h*Math.cos(rad))};}
 function smartIntersects(a,b,pad){return a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;}
-function smartCanPlace(it,placed){const b=smartBounds(it),m=SMART_CLEARANCE;if(b.x-m<SMART_FLOOR.x||b.y-m<SMART_FLOOR.y||b.x+b.w+m>SMART_FLOOR.x+SMART_FLOOR.w||b.y+b.h+m>SMART_FLOOR.y+SMART_FLOOR.h)return false;if(smartIntersects(b,SMART_STAGE,6)||smartIntersects(b,SMART_BRIDAL,4))return false;for(const old of placed){const gap=(it.type==="vip"&&old.type==="vip")?0:m;if(smartIntersects(b,smartBounds(old),gap))return false;}return true;}
+function smartCollisionBounds(it){const b=smartBounds(it),p=it.type==="vip"?0:SMART_SEAT_CLEARANCE;return {x:b.x-p,y:b.y-p,w:b.w+p*2,h:b.h+p*2};}
+function smartCanPlace(it,placed){const b=smartCollisionBounds(it),m=SMART_CLEARANCE;if(b.x-m<SMART_FLOOR.x||b.y-m<SMART_FLOOR.y||b.x+b.w+m>SMART_FLOOR.x+SMART_FLOOR.w||b.y+b.h+m>SMART_FLOOR.y+SMART_FLOOR.h)return false;if(smartIntersects(b,SMART_STAGE,6)||smartIntersects(b,SMART_BRIDAL,4)||smartIntersects(b,SMART_ENTRY_LANE,0))return false;for(const old of placed){const gap=(it.type==="vip"&&old.type==="vip")?0:m;if(smartIntersects(b,smartCollisionBounds(old),gap))return false;}return true;}
 function smartSlotsByZone(variant=0){
  const slots=[
   {x:240,y:183,z:"ul",edge:"top"},{x:330,y:183,z:"ul",edge:"top"},{x:420,y:183,z:"ul",edge:"top"},{x:510,y:183,z:"ul",edge:"top"},{x:600,y:183,z:"ur",edge:"top"},{x:690,y:183,z:"ur",edge:"top"},{x:780,y:183,z:"ur",edge:"top"},{x:870,y:183,z:"ur",edge:"top"},
